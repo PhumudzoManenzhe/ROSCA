@@ -11,8 +11,14 @@ on:
   workflow_dispatch:
 
 env:
-  ANCHOR_VERSION: 0.31.1
-  SOLANA_VERSION: stable
+  # Both pinned, deliberately. `stable` moves: on 26 November 2026 it resolved to
+  # a v4.4 build whose SBF toolchain reports cargo 1.84.0, which cannot parse a
+  # manifest with `edition = "2024"`. That is the failure the lockfile check
+  # below exists to catch, and a moving channel makes every push a coin flip.
+  ANCHOR_VERSION: 0.31.3
+  SOLANA_VERSION: v4.4.1
+  # The rustc that toolchain reported when Cargo.lock was pinned to suit it.
+  SBF_RUST_VERSION: "1.84"
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
 
@@ -78,6 +84,13 @@ jobs:
       # of twenty minutes into the build below.
       - name: Suite matches the IDL
         run: npm run test:suite
+
+      # The other six-minute failure. Cargo.lock pins the newest crates that the
+      # SBF toolchain's own cargo can parse; a caret anywhere in anchor's tree can
+      # float one of them back to an `edition = "2024"` release, and the build
+      # then dies with a wall of rustc output instead of a sentence.
+      - name: Lockfile fits the SBF toolchain
+        run: npm run test:toolchain
 
       - name: Keypair
         run: |
