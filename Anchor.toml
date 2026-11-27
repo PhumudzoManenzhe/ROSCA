@@ -5,16 +5,20 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-imali_circles = "3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd"
+imali_circles = "6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk"
 
 [programs.devnet]
-imali_circles = "3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd"
+imali_circles = "6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk"
 
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "devnet"
+# Tests run against a throwaway validator; the deploy passes
+# `--provider.cluster devnet` explicitly. Leaving this on devnet made
+# `anchor test` try to deploy there with an unfunded runner keypair, which is
+# exactly what it did on the second CI run.
+cluster = "localnet"
 wallet = "~/.config/solana/id.json"
 
 [scripts]

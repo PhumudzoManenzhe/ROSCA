@@ -41,7 +41,7 @@ pub use events::*;
 pub use instructions::*;
 pub use state::*;
 
-declare_id!("3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd");
+declare_id!("6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk");
 
 #[program]
 pub mod imali_circles {

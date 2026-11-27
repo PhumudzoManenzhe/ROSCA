@@ -74,10 +74,10 @@
   ],
   "deployments": {
     "cluster": "devnet",
-    "program_id": "3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd",
+    "program_id": "6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk",
     "program_id_status": "declared in declare_id! and Anchor.toml; not yet deployed, so `solana program show` returns no owner for it",
     "stablecoin_mint": "created per deployment by `npm run seed`",
-    "program_explorer": "https://explorer.solana.com/address/3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd?cluster=devnet",
+    "program_explorer": "https://explorer.solana.com/address/6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk?cluster=devnet",
     "verifiable_build": false
   },
   "links": {

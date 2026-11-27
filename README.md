@@ -3,7 +3,7 @@
 **Imali turns rotating savings circles into a Solana program.** Contributions, payout order and late-payment enforcement all live in a hand-written Rust program, so a group of people who have never met can save together without trusting a treasurer, and every member walks away with a portable on-chain credit record.
 
 ```
-Program ID          : 3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd   (declared; see Status)
+Program ID          : 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk   (declared; see Status)
 Stablecoin mint     : created per deployment by `npm run seed`
 Live demo (web)     : <VERCEL_URL>         <!-- replace after first deploy -->
 Demo video          : <YOUTUBE_URL>        <!-- replace before submitting -->
@@ -12,7 +12,7 @@ IDL                 : ./idl/imali_circles.json
 
 > **Status:** pre-deployment. The program builds, and its mechanism is covered by twelve unit
 > tests that need no validator, but nothing is on a cluster yet: `solana program show
-> 3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd --url devnet` will not find an owner, and the
+> 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk --url devnet` will not find an owner, and the
 > nineteen-case integration suite has not been run. `submission.json` carries the flags that
 > describe this, and they are the single source of truth — not this paragraph.
 

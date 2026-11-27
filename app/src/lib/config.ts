@@ -3,7 +3,7 @@
  * components, so it must not pull in `@solana/web3.js`.
  */
 
-export const PROGRAM_ID = process.env.NEXT_PUBLIC_PROGRAM_ID ?? "3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd";
+export const PROGRAM_ID = process.env.NEXT_PUBLIC_PROGRAM_ID ?? "6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk";
 
 export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL ?? "https://api.devnet.solana.com";
 

@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-const PROGRAM_ID = "3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd";
+const PROGRAM_ID = "6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk";
 const PROGRAM_NAME = "imali_circles";
 const VERSION = "0.1.0";
 

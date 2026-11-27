@@ -63,7 +63,7 @@ submission without guessing. Each row states a claim, then the exact artifact th
 | Built during the hackathon | ✅ | commit history in this repo |
 
 ```
-Program ID         : 3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd  (declared; not yet deployed)
+Program ID         : 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk  (declared; not yet deployed)
 Stablecoin mint    : created per deployment by `npm run seed`
 ```
 
