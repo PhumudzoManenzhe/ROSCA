@@ -29,7 +29,7 @@ Then inside Ubuntu:
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"   # Solana CLI
 cargo install --git https://github.com/coral-xyz/anchor avm --force
-avm install 0.31.3 && avm use 0.31.3     # the version in Cargo.lock and in CI
+avm install 0.31.1 && avm use 0.31.1     # CLI 0.31.1 installs; Cargo.lock builds anchor-lang 0.31.3
 ```
 
 ---

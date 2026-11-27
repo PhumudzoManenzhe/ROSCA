@@ -15,7 +15,12 @@ env:
   # a v4.4 build whose SBF toolchain reports cargo 1.84.0, which cannot parse a
   # manifest with `edition = "2024"`. That is the failure the lockfile check
   # below exists to catch, and a moving channel makes every push a coin flip.
-  ANCHOR_VERSION: 0.31.3
+  # The CLI and the library are allowed to differ by a patch in Anchor, so the
+  # CLI stays on the newest tag that has actually installed on this runner.
+  # 0.31.3 exists as both a tag and a release, but `avm install 0.31.3` failed
+  # while building it while 0.31.1 installed cleanly on the run before; until
+  # that log is read, this pins the version with evidence behind it.
+  ANCHOR_VERSION: 0.31.1
   SOLANA_VERSION: v4.4.1
   # The rustc that toolchain reported when Cargo.lock was pinned to suit it.
   SBF_RUST_VERSION: "1.84"
@@ -62,7 +67,12 @@ jobs:
           if ! command -v avm >/dev/null 2>&1; then
             cargo install --git https://github.com/coral-xyz/anchor avm --locked --force
           fi
+          # Non-zero is expected when the cached toolchain already has the
+          # version, so the failure is decided below rather than here — but the
+          # installed list goes in the log either way, because the last time this
+          # failed the reason was swallowed and had to be guessed at.
           avm install "$ANCHOR_VERSION" || true
+          avm list || true
           avm use "$ANCHOR_VERSION"
           anchor --version
 
