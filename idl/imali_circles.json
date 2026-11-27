@@ -598,7 +598,13 @@
             "",
             "It must be the **last** account in the struct: Anchor resolves an absent",
             "optional account by running out of keys, so anything declared after it would",
-            "be silently skipped instead."
+            "be silently skipped instead.",
+            "",
+            "`mut` is load-bearing, and its absence is invisible. Without it the IDL marks",
+            "the account read-only, the runtime lets the transaction succeed, and the",
+            "increment `consume()` makes is discarded on write-back: the cap would never",
+            "engage and the agent would hold unlimited authority while every test that",
+            "only checked for a rejection still passed."
           ],
           "writable": true,
           "optional": true
@@ -913,7 +919,11 @@
             "Present only when the agent is the caller.",
             "",
             "Declared last so an absent account is resolved by exhausting the key list",
-            "rather than by shifting every account that follows it."
+            "rather than by shifting every account that follows it.",
+            "",
+            "`mut` is load-bearing: without it the IDL marks the account read-only and the",
+            "epoch budget `consume()` increments is silently discarded (see the same note",
+            "in `execute_payout`)."
           ],
           "writable": true,
           "optional": true
