@@ -29,12 +29,12 @@ const EVIDENCE: { claim: string; where: string; href: string }[] = [
     href: `${BLOCK}/state.rs`,
   },
   {
-    claim: "Seventeen tests, covering the happy path and every failure branch the security depends on.",
+    claim: "Nineteen tests, covering the happy path and every failure branch the security depends on.",
     where: "tests/imali_circles.ts",
     href: `${REPO_URL}/blob/main/tests/imali_circles.ts`,
   },
   {
-    claim: "Account layouts are asserted byte-for-byte against the committed IDL.",
+    claim: "Account layouts and the committed IDL are both checked against the Rust source.",
     where: "synth-idl.mjs",
     href: `${REPO_URL}/blob/main/scripts/synth-idl.mjs`,
   },

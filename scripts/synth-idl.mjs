@@ -1,22 +1,23 @@
-// Writes `idl/imali_circles.json`.
+// Checks `idl/imali_circles.json` against the schema in the Rust source.
 //
-// Why this exists instead of just copying `target/idl`:
+// This script used to *write* that file, from a machine that could not run
+// `anchor build`. That made it a second source of truth, and CI spent two runs
+// warning that the committed copy had drifted from the real output. The toolchain
+// runs now, so `scripts/publish-idl.mjs` publishes the genuine article and this
+// script checks it instead:
 //
-//   * `target/` is git-ignored, so the generated IDL would never be committed.
-//   * A reviewer (or the frontend) should be able to read the program's interface
-//     without a Rust toolchain on their machine.
+//   * discriminators are re-derived the way Anchor derives them
+//     (`sha256("global:<ix>")`, `sha256("account:<Name>")`, `sha256("event:<Name>")`,
+//     first eight bytes);
+//   * every account's byte layout is asserted against the hand-computed sizes in
+//     `programs/imali_circles/src/constants.rs`, which needs no toolchain at all;
+//   * instruction names, argument lists and account field order are compared with
+//     the committed IDL.
 //
-// So the schema lives here, discriminators are derived the way Anchor derives them
-// (`sha256("global:<ix>")`, `sha256("account:<Name>")`, `sha256("event:<Name>")`,
-// first eight bytes), and every account's byte layout is asserted against the
-// hand-computed sizes in `programs/imali_circles/src/constants.rs`. If a field is
-// added to a Rust struct and this file is not updated, `npm run idl:synth` fails.
-//
-// `npm run idl` (scripts/publish-idl.mjs) overwrites this file with the real output
-// of `anchor build` once a toolchain is available. Until then this is the contract.
+// It never writes. When it fails, run `anchor build && npm run idl`.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -527,12 +528,59 @@ for (const a of accounts) {
 }
 
 const out = join(root, "idl", `${PROGRAM_NAME}.json`);
-mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, `${JSON.stringify(idl, null, 2)}\n`);
+const committed = JSON.parse(readFileSync(out, "utf8"));
+
+// Anchor 0.31 keeps the struct layout in `types[]`; earlier IDLs inlined it in
+// `accounts[]`. Read whichever this file has, so the check works against both.
+const fieldNames = (idl, name) => {
+  const inline = idl.accounts.find((a) => a.name === name)?.type;
+  const byType = (idl.types ?? []).find((t) => t.name === name)?.type;
+  const def = inline?.fields ? inline : byType;
+  return (def?.fields ?? []).map((f) => f.name).join(",");
+};
+
+const problems = [];
+const cmp = (what, source, idl) => {
+  if (source !== idl) problems.push(`${what}: source has \`${source || "(none)"}\`, idl has \`${idl || "(none)"}\``);
+};
+
+const committedIx = new Map((committed.instructions ?? []).map((i) => [i.name, i]));
+for (const ix of instructions) {
+  const other = committedIx.get(ix.name);
+  if (!other) {
+    problems.push(`instruction \`${ix.name}\` is in the source but not in idl/`);
+    continue;
+  }
+  const args = (list) => (list ?? []).map((a) => `${a.name}:${JSON.stringify(a.type)}`).join(",");
+  const accounts = (list) => (list ?? []).map((a) => a.name).join(",");
+  cmp(`${ix.name}() arguments`, args(ix.args), args(other.args));
+  cmp(`${ix.name}() accounts`, accounts(ix.accounts), accounts(other.accounts));
+}
+for (const name of committedIx.keys()) {
+  if (!instructions.some((ix) => ix.name === name)) {
+    problems.push(`instruction \`${name}\` is in idl/ but not in the source`);
+  }
+}
+
+for (const a of accounts) {
+  cmp(`account ${a.name} fields`, fieldNames({ accounts, types }, a.name), fieldNames(committed, a.name));
+}
+
+const names = (list) => (list ?? []).map((e) => `${e.code ?? ""}:${e.name}`).sort().join(",");
+cmp("errors", names(errors), names(committed.errors));
 
 console.log(
-  `\n${instructions.length} instructions, ${accounts.length} accounts, ${events.length} events, ${errors.length} errors → idl/${PROGRAM_NAME}.json`
+  `\n${instructions.length} instructions, ${accounts.length} accounts, ${events.length} events, ${errors.length} errors`
 );
+
+if (problems.length) {
+  console.error("\n✗ idl/ disagrees with the source:");
+  for (const p of problems) console.error(`    ${p}`);
+  console.error("  Regenerate it with `anchor build && npm run idl`, and commit the result.");
+  process.exit(1);
+}
+
+console.log(`✓ idl/${PROGRAM_NAME}.json matches the source: same instructions, arguments, account fields and errors.`);
 
 if (failed) {
   console.error("\n✗ An account layout does not match constants.rs. Fix the schema before committing.");

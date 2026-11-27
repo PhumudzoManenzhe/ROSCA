@@ -95,6 +95,12 @@ jobs:
       - name: Suite matches the IDL
         run: npm run test:suite
 
+      # The same idea in the other direction: the committed IDL is read against the
+      # Rust source, and the account layouts against the sizes in constants.rs. This
+      # is what a hand-maintained IDL cannot be trusted without.
+      - name: Committed IDL matches the source
+        run: npm run idl:check
+
       # The other six-minute failure. Cargo.lock pins the newest crates that the
       # SBF toolchain's own cargo can parse; a caret anywhere in anchor's tree can
       # float one of them back to an `edition = "2024"` release, and the build
@@ -127,9 +133,9 @@ jobs:
       - name: Publish IDL to the committed copy
         run: npm run idl
 
-      # The committed IDL is authored from the schema in scripts/synth-idl.mjs so the
-      # repo is readable without a Rust toolchain. `anchor build` is the source of
-      # truth; if the two disagree the checked-in copy has drifted.
+      # `anchor build` is the source of truth for idl/. The copy in the repo is the
+      # last published output, so a warning here means the checked-in copy has
+      # drifted and the app is decoding a shape the program no longer has.
       - name: Warn if the committed IDL has drifted
         run: |
           if ! git diff --quiet -- idl types; then

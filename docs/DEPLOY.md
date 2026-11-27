@@ -84,7 +84,7 @@ If the id is ever rotated, `anchor keys sync` rewrites `declare_id!` and `Anchor
 files carry it by hand, and the grep below is the check:
 
 - `programs/imali_circles/src/lib.rs`, `Anchor.toml`
-- `idl/imali_circles.json`, and `scripts/synth-idl.mjs`, which authors it
+- `idl/imali_circles.json` (authored by `anchor build`), and `scripts/synth-idl.mjs`, which checks it
 - `.env.example`, `app/.env.example`, `app/src/lib/config.ts`
 - `README.md`, `EVALUATION.md`, `submission.json`
 

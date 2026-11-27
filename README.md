@@ -367,8 +367,8 @@ screen is decoded from an account or an event.
 ├── tests/imali_circles.ts      # Anchor test suite (happy + failure paths)
 ├── idl/imali_circles.json      # committed IDL (machine-readable program spec)
 ├── scripts/
-│   ├── synth-idl.mjs           # derives the IDL + asserts account layouts
-│   ├── publish-idl.mjs         # replaces it with `anchor build` output
+│   ├── synth-idl.mjs           # checks the IDL against the source + account sizes
+│   ├── publish-idl.mjs         # copies `anchor build` output into idl/ and types/
 │   └── seed-demo.mjs           # seeds a running circle on a live cluster
 ├── app/                        # Next.js 15 web client
 │   └── src/
