@@ -111,6 +111,16 @@ jobs:
       - name: Install node deps
         run: npm install --no-audit --no-fund
 
+      # Anchor derives the program id from target/deploy/<name>-keypair.json and,
+      # when that file is missing, quietly invents a new one — which yields an
+      # address that cannot match declare_id!, so every instruction then fails
+      # check_id at runtime. The keypair is committed under keys/ because target/
+      # is ignored; put it where anchor looks before building.
+      - name: Restore the program keypair
+        run: |
+          mkdir -p target/deploy
+          cp keys/imali_circles-keypair.json target/deploy/
+
       - name: Build program
         run: anchor build
 

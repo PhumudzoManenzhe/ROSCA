@@ -45,9 +45,13 @@ solana balance
 # Use Helius or QuickNode if the official faucet is dry:
 #   https://faucet.helius.dev  |  https://faucet.quicknode.com/solana/devnet
 
+# anchor derives the id from target/deploy/<name>-keypair.json, and target/ is
+# ignored, so put the committed keypair where anchor looks before building
+mkdir -p target/deploy && cp keys/imali_circles-keypair.json target/deploy/
+
 anchor build
 anchor deploy --provider.cluster devnet
-anchor keys list                   # copy the program id
+anchor keys list                   # must print 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk
 ```
 
 ### Program rent math (why the faucet matters)
@@ -59,26 +63,38 @@ program is typically a few SOL; a bloated one can be much worse. Two rules:
    (the empty scaffold, so a real program id exists early) and once after Gate A.
 2. **Do not add dependencies you do not use.** Every crate that lands in the `.so` costs rent.
 
-### Pin the program id everywhere
+### The program id is fixed, and it lives in the repository
 
-`anchor deploy` prints an id. If it differs from `declare_id!`, run:
+The id is not discovered at deploy time. `keys/imali_circles-keypair.json` is committed, so
+this machine, a fresh clone and the CI runner all build the same address:
 
-```bash
-anchor keys sync
+```
+6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk
 ```
 
-That rewrites `declare_id!` and `Anchor.toml`. Then update **all four** places by hand:
+Anchor derives the id from `target/deploy/imali_circles-keypair.json` and, when that file is
+absent, generates a new keypair instead — producing an address that cannot match
+`declare_id!`, after which every instruction fails `check_id` at runtime. That is the failure
+the CI step "Restore the program keypair" exists to prevent; locally, copy the file in first.
 
-- `programs/imali_circles/src/lib.rs` → `declare_id!(...)`
-- `Anchor.toml` → `[programs.devnet]`
-- `.env.example` and `.env.local` → `PROGRAM_ID`
-- `README.md` header + `EVALUATION.md` § 4 → the `Program ID` line, and delete its
-  "declared; not yet deployed" caveat — the deploy is what makes that sentence false
+A committed *program* keypair is not a committed upgrade authority. The authority stays the
+deployer wallet in `~/.config/solana/id.json`; the program keypair only fixes the address.
+
+If the id is ever rotated, `anchor keys sync` rewrites `declare_id!` and `Anchor.toml`, but ten
+files carry it by hand, and the grep below is the check:
+
+- `programs/imali_circles/src/lib.rs`, `Anchor.toml`
+- `idl/imali_circles.json`, and `scripts/synth-idl.mjs`, which authors it
+- `.env.example`, `app/.env.example`, `app/src/lib/config.ts`
+- `README.md`, `EVALUATION.md`, `submission.json`
+
+After a deploy lands, delete the "declared; see Status" caveat in the README header and the
+matching line in `EVALUATION.md` — a deploy is what makes those sentences false.
 
 Grep to prove consistency before submitting:
 
 ```bash
-grep -r "3aFMxPUNZ" . --exclude-dir=node_modules --exclude-dir=target
+grep -r "6fQ3yHqhf" . --exclude-dir=node_modules --exclude-dir=target
 ```
 
 ### Devnet test stablecoin
