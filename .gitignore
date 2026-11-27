@@ -25,6 +25,8 @@ build/
 .env.local
 .env.*.local
 !.env.example
+# Member keypairs written by `npm run seed`. They can sign joins; never commit them.
+.demo/
 *.pem
 *.json.key
 

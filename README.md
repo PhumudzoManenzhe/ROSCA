@@ -4,9 +4,9 @@
 
 ```
 Program ID (devnet) : 3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd
-Stablecoin mint     : <DEVNET_MINT>        <!-- replace after `spl-token create-mint` -->
-Live demo (PWA)     : <VERCEL_URL>         <!-- replace after first deploy -->
-Demo video (1:55)   : <YOUTUBE_URL>        <!-- replace before submitting -->
+Stablecoin mint     : created per deployment by `npm run seed`
+Live demo (web)     : <VERCEL_URL>         <!-- replace after first deploy -->
+Demo video          : <YOUTUBE_URL>        <!-- replace before submitting -->
 IDL                 : ./idl/imali_circles.json
 ```
 
@@ -146,7 +146,7 @@ There is **no instruction in this program that accepts a destination address**. 
 
 ## Quickstart
 
-Requires: Rust, Solana CLI, Anchor, Node 20+.
+Requires: Rust, Solana CLI, Anchor 0.31, Node 20+.
 
 ```bash
 git clone <YOUR_REPO_URL> imali && cd imali
@@ -164,26 +164,41 @@ solana airdrop 2                          # repeat, or use the Helius/QuickNode 
 
 # 3. deploy
 anchor deploy --provider.cluster devnet
-anchor keys list                          # copy the program id
 
-# 4. sync the id everywhere (declare_id!, Anchor.toml, web config)
+# 4. sync the program id into declare_id!, Anchor.toml and the app
 anchor keys sync
 
-# 5. create a devnet test stablecoin (6 decimals)
-spl-token create-token --decimals 6
-spl-token create-account <MINT>
-spl-token mint <MINT> 1000000
-
-# 6. publish the IDL for the app + judges
+# 5. publish the IDL for the app + judges
 npm run idl
 
-# 7. tests (local validator)
+# 6. tests (local validator)
 anchor test
 ```
 
-Environment for the web app and agents — copy `.env.example` to `.env.local` and fill in
-`PROGRAM_ID`, `MINT`, `RPC_URL`, `AGENT_KEYPAIR`, `ELEVENLABS_API_KEY`, `FIRECRAWL_API_KEY`,
-`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`.
+Then run the app against a real circle:
+
+```bash
+cd app && npm install && cd ..
+npm run seed        # creates a mint, 3 funded members, a circle; funds round 0; starts it
+npm --prefix app run dev
+```
+
+`npm run seed` prints the circle address and the `NEXT_PUBLIC_DEMO_CIRCLE=…` line to paste into
+`app/.env.local`. It needs a funded payer keypair (`ANCHOR_WALLET`, or `~/.config/solana/id.json`).
+
+The app reads its configuration from `app/.env.example`:
+
+| Variable | Required | What it does |
+|---|---|---|
+| `NEXT_PUBLIC_PROGRAM_ID` | yes | the deployed program |
+| `NEXT_PUBLIC_RPC_URL` | yes | cluster endpoint |
+| `NEXT_PUBLIC_DEMO_CIRCLE` | yes for the console | the circle the landing page opens |
+| `AGENT_KEYPAIR` | for the agent | server-only secret-key array; without it `/api/agent` answers 501 |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | no | spoken terms; without them the UI uses the device voice |
+| `FIRECRAWL_API_KEY` | no | live country research; without it a committed brief is served |
+
+Every one of those integrations degrades in place. There is no state where a button silently does
+nothing.
 
 ## Testing
 
@@ -217,27 +232,34 @@ Paste the real output of `anchor test` here before submitting:
 
 ## Track integrations
 
-Every integration below is load-bearing and has a file path. Nothing is claimed that is not in the code.
+Every integration below has a path, and every path exists. Nothing is claimed that is not in the
+code.
 
 | Track | Integration | Where | What it actually does |
 |---|---|---|---|
-| **Solana / Best App Overall** | Rust program, 10 instructions, 5 account types, PDAs, SPL CPIs, `Clock` sysvar, `sha256` commitment | `programs/imali_circles/src/` | The entire product |
-| **Best DeFi App** | Program-owned vault, penalty pool, soulbound credit record | `programs/imali_circles/src/instructions/execute_payout.rs` | Value moves only along a program-determined path |
-| **Best Agentic App** | Agent keypair gated by `AgentPolicy` (action caps + expiry) | `programs/.../init_agent_policy.rs`, `services/agent/` | Autonomous treasurer that provably cannot redirect funds |
-| **ElevenLabs** | Text-to-speech in the member's own language on late payment | `services/agent/voice.ts` | Accessibility: a member who reads poorly can still be reached |
-| **Firecrawl** | Structured country-context research when a circle is created | `services/agent/research.ts` | Live FX, inflation and remittance-corridor cost → the "why this is cheaper" number |
-| **Pollar** | Social login, sponsored fees, stablecoin ramp | `apps/web/components/PollarGate.tsx` | Removes seed phrases and gas from onboarding |
-| **Supabase** | Anchor event indexer + read model | `services/indexer/` | History lists; never the source of truth |
+| **Solana / Best App Overall** | Rust program, 10 instructions, 4 account types, PDAs, SPL CPIs, `Clock` sysvar, `sha256` commitment | `programs/imali_circles/src/` | The entire product |
+| **Best DeFi** | Program-owned vault, penalty pool, soulbound credit record | `execute_payout.rs`, `state.rs` | Value moves only along a program-determined path |
+| **Best Agentic App** | Agent keypair gated on-chain by `AgentPolicy`; the server that drives it | `instructions/init_agent_policy.rs`, `app/src/app/api/agent/route.ts` | An autonomous treasurer that provably cannot choose who it pays |
+| **ElevenLabs** | Spoken terms for a member who cannot read the screen | `app/src/app/api/voice/route.ts` | `eleven_multilingual_v2`; falls back to the device voice when absent |
+| **Firecrawl** | Country context — inflation, remittance corridors, local ROSCA practice | `app/src/app/api/brief/route.ts`, `app/src/lib/context.ts` | Live research at query time; seven committed briefs as the fallback |
+
+**Deliberately not claimed.** Pollar and Supabase tracks were considered and dropped rather than
+faked. Onboarding uses an injected wallet directly, so there is no Pollar passkey flow to point at.
+And the console reads accounts and decoded events straight from the cluster — there is no read model
+for an indexer to own, which is the property this design is actually selling. Claiming either
+without the code would be worse than not entering.
 
 ## Demo
 
-- **Video (1:55):** `<YOUTUBE_URL>`
+- **Video:** `<YOUTUBE_URL>`
 - **Transcript with timestamps:** [`docs/DEMO_TRANSCRIPT.md`](docs/DEMO_TRANSCRIPT.md)
 - **Live app:** `<VERCEL_URL>`
 
-Demo path: create a circle with the 60-second "demo mode" preset → invite link → 4 pre-funded
-demo members join → contributions land on chain → payout fires → one member is marked late,
-a voice note plays, and the penalty is deducted from their payout → credit record updates.
+Demo path: `npm run seed` creates a three-member circle and funds round 0 → the console shows the
+round as fully funded with the deadline counting down → the agent cranks the payout, and the
+recipient is whatever the rotation says, not whatever the caller chose → one member is marked late,
+their penalty accrues against their own future payout → the credit record updates. Every number on
+screen is decoded from an account or an event.
 
 ## Repo layout
 
@@ -247,15 +269,23 @@ a voice note plays, and the penalty is deducted from their payout → credit rec
 │   └── src/
 │       ├── lib.rs              # entrypoint + instruction dispatch
 │       ├── state.rs            # Circle, Member, CreditRecord, AgentPolicy
-│       ├── errors.rs           # custom error codes
-│       ├── events.rs           # emitted events (indexer input)
+│       ├── constants.rs        # seeds, limits, exact account sizes
+│       ├── errors.rs           # 30 custom error codes
+│       ├── events.rs           # emitted events (the console's history feed)
 │       ├── credit.rs           # credit-record scoring
 │       └── instructions/       # one file per instruction
 ├── tests/imali_circles.ts      # Anchor test suite (happy + failure paths)
 ├── idl/imali_circles.json      # committed IDL (machine-readable program spec)
-├── apps/web/                   # Next.js mobile-first PWA
-├── services/agent/             # bounded agent: policy, voice, research
-├── services/indexer/           # Anchor events → Supabase
+├── scripts/
+│   ├── synth-idl.mjs           # derives the IDL + asserts account layouts
+│   ├── publish-idl.mjs         # replaces it with `anchor build` output
+│   └── seed-demo.mjs           # seeds a running circle on a live cluster
+├── app/                        # Next.js 15 web client
+│   └── src/
+│       ├── app/                # landing page, circle console, API routes
+│       ├── components/         # console, join/agent/assist panels
+│       └── lib/                # PDA derivation, account decoding, formatting
+├── .github/workflows/          # fmt, clippy, build, IDL drift check, tests
 ├── docs/                       # transcript, deploy runbook
 ├── EVALUATION.md               # rubric → claim → evidence
 └── submission.json             # machine-readable project manifest
@@ -279,7 +309,7 @@ a voice note plays, and the penalty is deducted from their payout → credit rec
 
 ## Team
 
-Two-person team. Program, tests and agent: *<you>*. PWA, integrations and demo: *<partner>*.
+Two-person team. Program, tests and agent: *<you>*. Web client, integrations and demo: *<partner>*.
 
 ## License
 

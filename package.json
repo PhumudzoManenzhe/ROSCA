@@ -11,6 +11,7 @@
   "scripts": {
     "idl": "node scripts/publish-idl.mjs",
     "idl:synth": "node scripts/synth-idl.mjs",
+    "seed": "node scripts/seed-demo.mjs",
     "build": "anchor build",
     "test": "anchor test",
     "cluster": "solana-test-validator",
