@@ -82,6 +82,13 @@ pub struct ExecutePayout<'info> {
     /// It must be the **last** account in the struct: Anchor resolves an absent
     /// optional account by running out of keys, so anything declared after it would
     /// be silently skipped instead.
+    ///
+    /// `mut` is load-bearing, and its absence is invisible. Without it the IDL marks
+    /// the account read-only, the runtime lets the transaction succeed, and the
+    /// increment `consume()` makes is discarded on write-back: the cap would never
+    /// engage and the agent would hold unlimited authority while every test that
+    /// only checked for a rejection still passed.
+    #[account(mut)]
     pub policy: Option<Box<Account<'info, AgentPolicy>>>,
 }
 

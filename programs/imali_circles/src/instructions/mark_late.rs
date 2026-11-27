@@ -51,6 +51,11 @@ pub struct MarkLate<'info> {
     ///
     /// Declared last so an absent account is resolved by exhausting the key list
     /// rather than by shifting every account that follows it.
+    ///
+    /// `mut` is load-bearing: without it the IDL marks the account read-only and the
+    /// epoch budget `consume()` increments is silently discarded (see the same note
+    /// in `execute_payout`).
+    #[account(mut)]
     pub policy: Option<Box<Account<'info, AgentPolicy>>>,
 }
 
