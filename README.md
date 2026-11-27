@@ -1,16 +1,20 @@
 # Imali — your savings circle, on-chain
 
-**Imali turns rotating savings circles into a Solana program.** Contributions, payout order and late-payment enforcement all live in a hand-written Rust program on devnet, so a group of people who have never met can save together without trusting a treasurer, and every member walks away with a portable on-chain credit record.
+**Imali turns rotating savings circles into a Solana program.** Contributions, payout order and late-payment enforcement all live in a hand-written Rust program, so a group of people who have never met can save together without trusting a treasurer, and every member walks away with a portable on-chain credit record.
 
 ```
-Program ID (devnet) : 3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd
+Program ID          : 3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd   (declared; see Status)
 Stablecoin mint     : created per deployment by `npm run seed`
 Live demo (web)     : <VERCEL_URL>         <!-- replace after first deploy -->
 Demo video          : <YOUTUBE_URL>        <!-- replace before submitting -->
 IDL                 : ./idl/imali_circles.json
 ```
 
-> **Status:** devnet. No mainnet deployment, no real funds.
+> **Status:** pre-deployment. The program builds, and its mechanism is covered by twelve unit
+> tests that need no validator, but nothing is on a cluster yet: `solana program show
+> 3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd --url devnet` will not find an owner, and the
+> nineteen-case integration suite has not been run. `submission.json` carries the flags that
+> describe this, and they are the single source of truth — not this paragraph.
 
 ---
 
@@ -65,7 +69,12 @@ Imali is the on-chain state machine for a ROSCA, plus an autonomous treasurer ag
 - **Every member earns a soulbound credit record** (`CreditRecord`) that accumulates rounds paid, on-time streaks and completed circles across every circle they join. It is not a receipt in a notebook; it is a verifiable credit history.
 - **A bounded agent does the unpaid labour.** Treasurers chase people on WhatsApp for free. Imali's agent sends a voice note in the member's own language, marks the late payment on-chain, and executes the payout on schedule — with on-chain caps on every action it takes.
 
-The product surface is a mobile-first PWA: social login, sponsored fees and a cash-out ramp through **Pollar**, so a member never handles a seed phrase or buys SOL.
+The product surface is a mobile-first web client that ships a web manifest, so it can be added to a
+home screen — it is a web app, not a wrapped native one. Onboarding connects the browser's injected
+wallet directly, with no adapter package, so a member needs SOL for fees and the circle's token.
+There is **no** social login, **no** sponsored fee and **no** fiat ramp: the Pollar passkey path is
+the obvious next integration and is deliberately not claimed here. `submission.json` records it as
+`not_claimed_reason`.
 
 ## The enforcement mechanism (one sentence)
 
@@ -86,13 +95,13 @@ The rules here are enforced at a frequency and granularity that does not work an
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  Next.js PWA (mobile-first, installable)                     │
-│  · wallet-adapter (primary path)                             │
-│  · Pollar social login + sponsored fee (secondary path)      │
+│  Next.js web client (mobile-first, installable)              │
+│  · injected wallet provider (no adapter package)             │
+│  · server-built transactions, signed in the browser          │
 └───────────────┬──────────────────────────────────────────────┘
                 │ Anchor client (IDL-driven)
 ┌───────────────▼──────────────────────────────────────────────┐
-│  imali_circles program (Rust / Anchor) — devnet              │
+│  imali_circles program (Rust / Anchor)                       │
 │                                                              │
 │  Circle ──── Member ──── Vault (SPL token account, PDA-owned) │
 │     │           │                                            │
@@ -101,11 +110,11 @@ The rules here are enforced at a frequency and granularity that does not work an
 └───────────────┬──────────────────────────────────────────────┘
                 │ events
 ┌───────────────▼──────────────┐   ┌──────────────────────────┐
-│  Indexer → Supabase          │   │  Agent service (Node)    │
-│  read-model cache only;      │   │  · own keypair + policy  │
-│  the app reads chain state   │   │  · ElevenLabs voice note │
-│  directly, so the demo       │   │  · Firecrawl country     │
-│  survives the indexer dying  │   │    context research      │
+│  Supabase (not built)        │   │  Agent service (Node)    │
+│  events would land here;     │   │  · own keypair + policy  │
+│  the app decodes chain       │   │  · ElevenLabs voice note │
+│  state directly, so no       │   │  · Firecrawl country     │
+│  cache can go stale          │   │    context research      │
 └──────────────────────────────┘   └──────────────────────────┘
 ```
 
@@ -361,11 +370,11 @@ screen is decoded from an account or an event.
 - The vault authority is a PDA with no other signer, so only the program can move vault funds.
 - `mark_late` is idempotent per round (`last_marked_round`), preventing penalty spam.
 - Rotation order is commitment-verified, so the creator cannot reorder members post-hoc.
-- **Not audited.** This is a hackathon build on devnet and must not hold real value.
+- **Not audited, and not deployed.** This is a hackathon build intended for devnet; it must not hold real value anywhere.
 
 ## Roadmap
 
-1. **Now** — devnet, single-mint, manual close.
+1. **First** — deploy to devnet: one program, one test mint, manual close.
 2. **Next** — idle-round vault balances routed to a lending protocol via CPI; the penalty pool becomes a member dividend.
 3. **Then** — `CreditRecord` exposed as a read-only lending oracle so external protocols can underwrite members.
 4. **Later** — circle templates per region, multi-mint support, Seeker-native client on the dApp Store.

@@ -1,11 +1,13 @@
-# Demo video — transcript (2:20)
+# Demo video — storyboard and transcript (target 2:20)
 
-Video: `<YOUTUBE_URL>` · Recorded in a phone browser against the devnet cluster.
+Video: `<YOUTUBE_URL>` · **Not recorded yet.** Every timestamp below is a plan for the cut, not a
+record of one. When it is shot it will be a phone browser against a deployed cluster, and this
+line gets the URL.
 
-This transcript exists so the submission can be evaluated without watching the video.
-Timestamps refer to the published cut.
+This transcript exists so the submission can be evaluated without watching the video, and so the
+video is shot to a script rather than improvised.
 
-**Every beat below is a real transaction on the cluster shown.** Nothing here is mocked, and
+**Every beat below must be a real transaction on the cluster shown.** Nothing here may be mocked, and
 nothing is described that the app cannot do. The circle is created by `npm run seed` because this
 build has no create-circle form — filming one would mean filming something that does not exist.
 
@@ -81,7 +83,7 @@ Program ID, repo, live URL.
 | Asset | Source |
 |---|---|
 | Notebook footage | phone camera, 5s, vertical |
-| `npm run seed` output | terminal recording, real run on devnet |
+| `npm run seed` output | terminal recording of the real run, captured after the deploy |
 | Console + countdown | screen recording, phone browser |
 | Agent payout | screen recording + Explorer tab |
 | Mark-late | screen recording, same session |

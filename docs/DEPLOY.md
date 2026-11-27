@@ -96,7 +96,8 @@ That rewrites `declare_id!` and `Anchor.toml`. Then update **all four** places b
 - `programs/imali_circles/src/lib.rs` → `declare_id!(...)`
 - `Anchor.toml` → `[programs.devnet]`
 - `.env.example` and `.env.local` → `PROGRAM_ID`
-- `README.md` header + `EVALUATION.md` § 4 → `Program ID (devnet)`
+- `README.md` header + `EVALUATION.md` § 4 → the `Program ID` line, and delete its
+  "declared; not yet deployed" caveat — the deploy is what makes that sentence false
 
 Grep to prove consistency before submitting:
 

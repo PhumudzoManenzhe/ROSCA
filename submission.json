@@ -9,7 +9,7 @@
     "category": "DeFi / financial inclusion / agentic",
     "problem": "1.3bn unbanked adults save inside informal rotating savings circles. They run on cash, a notebook and a WhatsApp group, so enforcement is purely social: one defaulter stalls the whole rotation, treasurers hold the pot with no recourse, faithful savers build no credit history, and idle balances earn nothing.",
     "novel_mechanism": "Your first contribution is your stake, and a late fee is deducted from your OWN future payout - so defaulting always costs more than paying. No collateral, no credit check, no trusted treasurer.",
-    "status": "devnet"
+    "status": "pre-deployment"
   },
   "tracks": [
     {
@@ -75,6 +75,7 @@
   "deployments": {
     "cluster": "devnet",
     "program_id": "3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd",
+    "program_id_status": "declared in declare_id! and Anchor.toml; not yet deployed, so `solana program show` returns no owner for it",
     "stablecoin_mint": "created per deployment by `npm run seed`",
     "program_explorer": "https://explorer.solana.com/address/3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd?cluster=devnet",
     "verifiable_build": false
@@ -162,6 +163,7 @@
     "deploy app/ and record the URL in links.demo_live",
     "record the demo video and set links.demo_video",
     "set links.repository to the public GitHub URL",
-    "flip the three false disqualification checks to true once each is real"
+    "replace the <you> / <partner> placeholders in team.members",
+    "once each of those is real: flip the three false disqualification checks to true, set project.status to devnet, and rewrite deployments.program_id_status"
   ]
 }

@@ -55,7 +55,7 @@ submission without guessing. Each row states a claim, then the exact artifact th
 | Project name + short description | ✅ | `README.md` header, `submission.json` |
 | Unique Solana program in Rust, any framework | ✅ Anchor | `programs/imali_circles/` |
 | Deployed at least to devnet | ⬜ pending | `submission.json` → `pre_submit_blockers` |
-| Contract deployment address in README | ✅ | README header |
+| Contract deployment address in README | ⬜ | the ID is in README's header, but until the deploy runs it is only a `declare_id!` value |
 | Public GitHub repo with README + setup | ✅ | `README.md` § Quickstart |
 | Demo video under 3 minutes | ⬜ pending | `submission.json` → `pre_submit_blockers` |
 | Live demo link | ⬜ pending | `submission.json` → `pre_submit_blockers` |
@@ -63,7 +63,7 @@ submission without guessing. Each row states a claim, then the exact artifact th
 | Built during the hackathon | ✅ | commit history in this repo |
 
 ```
-Program ID (devnet): 3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd
+Program ID         : 3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd  (declared; not yet deployed)
 Stablecoin mint    : created per deployment by `npm run seed`
 ```
 
@@ -75,7 +75,7 @@ is green before the work is done is worth nothing to whoever reads it next.
 
 Stated up front so nothing here is mistaken for an overclaim:
 
-- **No mainnet deployment and no audit.** Devnet only, test stablecoin only.
+- **Nothing is deployed, and nothing is audited.** Devnet is the target, not the current state; the stablecoin is a test mint.
 - **No external yield CPI.** The vault could route idle balances to a lending protocol; the
   integration is on the roadmap, not in this build. Yield is described as future work in the README.
 - **No native Android client.** This submission is a mobile-first web app. It ships a web
@@ -85,8 +85,7 @@ Stated up front so nothing here is mistaken for an overclaim:
   is no passkey onboarding to point at, and there is no read model for an indexer to own.
 - **The agent is an automation layer, not a general-purpose model.** It decides *when* to act
   and *what to say*; the program decides *what is possible*. That division is the point.
-- **Seeded demo history.** `npm run seed` creates three devnet member keypairs and funds them.
-  The enforcement mechanism they exercise is real and on-chain.
+- **Seeded demo history, once there is a cluster to seed it against.** `npm run seed` creates three member keypairs and funds them through a deployed program. Neither the deploy nor the seed has happened, so this build ships no demo history — and does not pretend to.
 
 ## 6. The one number that matters
 
