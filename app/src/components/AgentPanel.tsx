@@ -1,0 +1,129 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { explorerTx } from "@/lib/config";
+import { shortAddress } from "@/lib/format";
+import type { CircleSnapshot, PolicyView } from "@/lib/read";
+
+type Result = {
+  signature?: string;
+  message?: string;
+  error?: string;
+  event?: Record<string, unknown> | null;
+};
+
+/**
+ * One button, one real transaction.
+ *
+ * This is the whole agent argument in a control: the server signs
+ * `execute_payout`, which has no destination parameter, so the agent cannot
+ * decide who gets paid. The cap you see comes from the `AgentPolicy` account, not
+ * from anything this component believes.
+ */
+export function AgentPanel({
+  circle,
+  status,
+  policy,
+}: {
+  circle: string;
+  status: CircleSnapshot["status"];
+  policy: PolicyView | null;
+}) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+
+  const exhausted = policy ? policy.actionsUsed >= policy.maxActionsPerEpoch : false;
+  const expired = policy ? Math.floor(Date.now() / 1000) > policy.expiresAt : false;
+
+  async function act() {
+    setPending(true);
+    setResult(null);
+    try {
+      const response = await fetch("/api/agent", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ circle }),
+      });
+      const payload = (await response.json()) as Result;
+
+      if (!response.ok) {
+        setResult({ error: payload.message ?? "The agent could not act." });
+      } else {
+        setResult(payload);
+        router.refresh();
+      }
+    } catch {
+      setResult({ error: "The agent endpoint is unreachable." });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="card flex flex-col gap-3 p-4">
+      <div className="flex items-center justify-between">
+        <span className="eyebrow">Treasurer agent</span>
+        <span className="font-mono text-[0.6rem] uppercase tracking-[0.12em] text-gold">
+          {policy ? "authorised" : "not set"}
+        </span>
+      </div>
+
+      <p className="text-[0.82rem] leading-relaxed text-muted">
+        The agent pays the next member on a timer. It holds no destination argument and no withdrawal path — the
+        program resolves the recipient from the rotation.
+      </p>
+
+      {policy ? (
+        <dl className="flex flex-col gap-1 font-mono text-[0.65rem] text-muted">
+          <div className="flex justify-between gap-3">
+            <dt>agent</dt>
+            <dd className="text-sand">{shortAddress(policy.agent, 5)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt>this epoch</dt>
+            <dd className={exhausted ? "text-clay" : "text-sand"}>
+              {policy.actionsUsed}/{policy.maxActionsPerEpoch} actions
+            </dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt>expires</dt>
+            <dd className={expired ? "text-clay" : "text-sand"}>
+              {new Date(policy.expiresAt * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+            </dd>
+          </div>
+        </dl>
+      ) : (
+        <p className="font-mono text-[0.65rem] leading-relaxed text-muted">
+          No AgentPolicy account for this circle. A human can still crank payouts permissionlessly.
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={act}
+        disabled={pending || status !== "active" || !policy}
+        className="mt-1 w-full rounded-md border border-gold/50 bg-gold/10 px-3 py-2.5 font-mono text-[0.72rem] uppercase tracking-[0.1em] text-gold transition hover:bg-gold/20 disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-muted"
+      >
+        {pending ? "agent signing…" : status === "active" ? "let the agent pay the next member" : "nothing to pay yet"}
+      </button>
+
+      {result?.error ? (
+        <p className="rounded border border-clay/40 bg-clay/10 px-2.5 py-2 font-mono text-[0.65rem] leading-relaxed text-clay">
+          {result.error}
+        </p>
+      ) : null}
+
+      {result?.signature ? (
+        <p className="rounded border border-jade/40 bg-jade/10 px-2.5 py-2 font-mono text-[0.65rem] leading-relaxed text-jade">
+          paid ·{" "}
+          <a href={explorerTx(result.signature)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            {shortAddress(result.signature, 6)}
+          </a>
+        </p>
+      ) : null}
+    </div>
+  );
+}

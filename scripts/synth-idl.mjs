@@ -488,6 +488,20 @@ const types = [
     docs: ["Forming: accepting members. Active: rounds running. Completed: everyone paid once."],
     type: { kind: "enum", variants: [{ name: "Forming" }, { name: "Active" }, { name: "Completed" }] },
   },
+  {
+    name: "PolicyAction",
+    docs: ["The two things an AgentPolicy can authorise."],
+    type: { kind: "enum", variants: [{ name: "Payout" }, { name: "MarkLate" }] },
+  },
+  // Account structs must appear here as well as in `accounts`.
+  //
+  // Anchor's `BorshAccountsCoder` resolves each account layout with
+  // `types.find((ty) => ty.name === acc.name)` and throws `Account not found: Circle`
+  // otherwise, so an `accounts` array alone produces an IDL that cannot decode its
+  // own accounts. `BorshEventCoder` does the same for every event. The added
+  // `discriminator` is not part of a type definition and is dropped here.
+  ...accounts.map(({ name, type, docs }) => ({ name, type, ...(docs ? { docs } : {}) })),
+  ...events.map(({ name, type, docs }) => ({ name, type, ...(docs ? { docs } : {}) })),
 ];
 
 const idl = {

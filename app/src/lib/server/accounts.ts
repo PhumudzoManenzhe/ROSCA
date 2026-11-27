@@ -1,0 +1,74 @@
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { PublicKey } from "@solana/web3.js";
+
+import { creditPda, memberPda, vaultPda } from "@/lib/pdas";
+
+import { ASSOCIATED_TOKEN_PROGRAM_ID, SYSTEM_PROGRAM, TOKEN_PROGRAM_ID } from "./program";
+
+/**
+ * The account bundle shared by every member-signed instruction.
+ *
+ * `join_circle` and `contribute` take the same ten accounts in the same order, so
+ * they share one builder. Keeping that in one place is what stops the two call
+ * sites from drifting apart.
+ */
+
+export const vaultAta = (mint: PublicKey, circle: PublicKey): PublicKey =>
+  getAssociatedTokenAddressSync(mint, vaultPda(circle));
+
+export const memberAta = (mint: PublicKey, wallet: PublicKey): PublicKey =>
+  getAssociatedTokenAddressSync(mint, wallet);
+
+export type CircleMemberAccounts = {
+  memberWallet: PublicKey;
+  circle: PublicKey;
+  member: PublicKey;
+  credit: PublicKey;
+  memberToken: PublicKey;
+  vaultAuthority: PublicKey;
+  vault: PublicKey;
+  tokenProgram: PublicKey;
+  associatedTokenProgram: PublicKey;
+  systemProgram: PublicKey;
+};
+
+export function circleMemberAccounts(
+  circle: PublicKey,
+  wallet: PublicKey,
+  mint: PublicKey
+): CircleMemberAccounts {
+  return {
+    memberWallet: wallet,
+    circle,
+    member: memberPda(circle, wallet),
+    credit: creditPda(wallet),
+    memberToken: memberAta(mint, wallet),
+    vaultAuthority: vaultPda(circle),
+    vault: vaultAta(mint, circle),
+    tokenProgram: TOKEN_PROGRAM_ID,
+    associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+    systemProgram: SYSTEM_PROGRAM,
+  };
+}
+
+/** The account bundle for `execute_payout`, whose recipient is derived on chain. */
+export function payoutAccounts(
+  circle: PublicKey,
+  recipient: PublicKey,
+  mint: PublicKey,
+  policy: PublicKey | null
+) {
+  return {
+    circle,
+    recipient,
+    member: memberPda(circle, recipient),
+    recipientToken: memberAta(mint, recipient),
+    vaultAuthority: vaultPda(circle),
+    vault: vaultAta(mint, circle),
+    credit: creditPda(recipient),
+    tokenProgram: TOKEN_PROGRAM_ID,
+    associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+    systemProgram: SYSTEM_PROGRAM,
+    policy,
+  };
+}

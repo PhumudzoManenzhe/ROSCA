@@ -1594,6 +1594,726 @@
           }
         ]
       }
+    },
+    {
+      "name": "PolicyAction",
+      "docs": [
+        "The two things an AgentPolicy can authorise."
+      ],
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Payout"
+          },
+          {
+            "name": "MarkLate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Circle",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey",
+            "docs": [
+              "Wallet that created the circle; may commit the rotation and close it."
+            ]
+          },
+          {
+            "name": "mint",
+            "type": "pubkey",
+            "docs": [
+              "SPL mint every contribution and payout uses."
+            ]
+          },
+          {
+            "name": "circle_id",
+            "type": "u64"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "contribution",
+            "type": "u64",
+            "docs": [
+              "Fixed contribution per member per round."
+            ]
+          },
+          {
+            "name": "period_secs",
+            "type": "i64",
+            "docs": [
+              "Length of one round. The chain is the clock."
+            ]
+          },
+          {
+            "name": "grace_secs",
+            "type": "i64"
+          },
+          {
+            "name": "max_members",
+            "type": "u8"
+          },
+          {
+            "name": "member_count",
+            "type": "u8"
+          },
+          {
+            "name": "late_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "current_round",
+            "type": "u8"
+          },
+          {
+            "name": "round_paid",
+            "type": "u8",
+            "docs": [
+              "Members that have paid the current round."
+            ]
+          },
+          {
+            "name": "rotation",
+            "type": {
+              "array": [
+                "pubkey",
+                10
+              ]
+            },
+            "docs": [
+              "Payout order, commit-revealed before start."
+            ]
+          },
+          {
+            "name": "rotation_commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "rotation_salt",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "next_payout_ts",
+            "type": "i64"
+          },
+          {
+            "name": "penalty_pool",
+            "type": "u64",
+            "docs": [
+              "Withheld late fees, swept to the final recipient."
+            ]
+          },
+          {
+            "name": "total_contributed",
+            "type": "u64"
+          },
+          {
+            "name": "total_paid_out",
+            "type": "u64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "CircleStatus"
+              }
+            }
+          }
+        ]
+      },
+      "docs": "The rules of one circle. It never holds funds: contributions live in the SPL vault."
+    },
+    {
+      "name": "Member",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "paid_mask",
+            "type": "u16",
+            "docs": [
+              "Bit n set means round n has been paid. Capped at 10 rounds."
+            ]
+          },
+          {
+            "name": "rounds_missed",
+            "type": "u8"
+          },
+          {
+            "name": "rounds_on_time",
+            "type": "u8"
+          },
+          {
+            "name": "penalty_owed",
+            "type": "u64",
+            "docs": [
+              "Accrued fee, deducted from this member's own payout."
+            ]
+          },
+          {
+            "name": "debt",
+            "type": "u64",
+            "docs": [
+              "Fee accrued after this member was paid; must be settled in cash."
+            ]
+          },
+          {
+            "name": "has_received",
+            "type": "bool"
+          },
+          {
+            "name": "last_marked_round",
+            "type": "u16"
+          },
+          {
+            "name": "joined_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      },
+      "docs": "One wallet's membership of one circle."
+    },
+    {
+      "name": "CreditRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "rounds_paid",
+            "type": "u64"
+          },
+          {
+            "name": "rounds_missed",
+            "type": "u64"
+          },
+          {
+            "name": "circles_completed",
+            "type": "u64"
+          },
+          {
+            "name": "on_time_streak",
+            "type": "u32"
+          },
+          {
+            "name": "best_streak",
+            "type": "u32"
+          },
+          {
+            "name": "volume",
+            "type": "u64"
+          },
+          {
+            "name": "score",
+            "type": "u16",
+            "docs": [
+              "0-1000, derived from the fields above."
+            ]
+          },
+          {
+            "name": "last_activity",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      },
+      "docs": "Portable, soulbound savings history. One per wallet, across every circle."
+    },
+    {
+      "name": "AgentPolicy",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "max_actions_per_epoch",
+            "type": "u16"
+          },
+          {
+            "name": "actions_used",
+            "type": "u16"
+          },
+          {
+            "name": "epoch_start",
+            "type": "i64"
+          },
+          {
+            "name": "epoch_len",
+            "type": "i64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "allow_payout",
+            "type": "bool"
+          },
+          {
+            "name": "allow_mark_late",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      },
+      "docs": "The caps that bound the autonomous treasurer agent."
+    },
+    {
+      "name": "CircleCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "contribution",
+            "type": "u64"
+          },
+          {
+            "name": "period_secs",
+            "type": "i64"
+          },
+          {
+            "name": "grace_secs",
+            "type": "i64"
+          },
+          {
+            "name": "max_members",
+            "type": "u8"
+          },
+          {
+            "name": "late_fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemberJoined",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "member",
+            "type": "pubkey"
+          },
+          {
+            "name": "index",
+            "type": "u8"
+          },
+          {
+            "name": "stake",
+            "type": "u64"
+          },
+          {
+            "name": "joined_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RotationCommitted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "CircleStarted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "rotation",
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "next_payout_ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ContributionMade",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "member",
+            "type": "pubkey"
+          },
+          {
+            "name": "round",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "round_paid",
+            "type": "u8"
+          },
+          {
+            "name": "member_count",
+            "type": "u8"
+          },
+          {
+            "name": "paid_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemberMarkedLate",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "member",
+            "type": "pubkey"
+          },
+          {
+            "name": "round",
+            "type": "u8"
+          },
+          {
+            "name": "penalty",
+            "type": "u64"
+          },
+          {
+            "name": "penalty_owed",
+            "type": "u64"
+          },
+          {
+            "name": "debt",
+            "type": "u64"
+          },
+          {
+            "name": "marked_at",
+            "type": "i64"
+          },
+          {
+            "name": "by_agent",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PayoutExecuted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "recipient",
+            "type": "pubkey"
+          },
+          {
+            "name": "round",
+            "type": "u8"
+          },
+          {
+            "name": "payout",
+            "type": "u64"
+          },
+          {
+            "name": "penalty_withheld",
+            "type": "u64"
+          },
+          {
+            "name": "dividend",
+            "type": "u64"
+          },
+          {
+            "name": "next_payout_ts",
+            "type": "i64"
+          },
+          {
+            "name": "completed",
+            "type": "bool"
+          },
+          {
+            "name": "by_agent",
+            "type": "bool"
+          },
+          {
+            "name": "paid_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DebtSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "member",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "remaining",
+            "type": "u64"
+          },
+          {
+            "name": "settled_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreditUpdated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "rounds_paid",
+            "type": "u64"
+          },
+          {
+            "name": "rounds_missed",
+            "type": "u64"
+          },
+          {
+            "name": "circles_completed",
+            "type": "u64"
+          },
+          {
+            "name": "on_time_streak",
+            "type": "u32"
+          },
+          {
+            "name": "score",
+            "type": "u16"
+          },
+          {
+            "name": "updated_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AgentPolicyInitialised",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "max_actions_per_epoch",
+            "type": "u16"
+          },
+          {
+            "name": "epoch_len",
+            "type": "i64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "allow_payout",
+            "type": "bool"
+          },
+          {
+            "name": "allow_mark_late",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AgentActionRecorded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "agent",
+            "type": "pubkey"
+          },
+          {
+            "name": "actions_used",
+            "type": "u16"
+          },
+          {
+            "name": "max_actions_per_epoch",
+            "type": "u16"
+          },
+          {
+            "name": "recorded_at",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CircleClosed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "circle",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_contributed",
+            "type": "u64"
+          },
+          {
+            "name": "total_paid_out",
+            "type": "u64"
+          },
+          {
+            "name": "closed_at",
+            "type": "i64"
+          }
+        ]
+      }
     }
   ]
 }

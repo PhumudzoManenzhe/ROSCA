@@ -1,0 +1,17 @@
+{
+  "name": "Imali — rotating savings circles",
+  "short_name": "Imali",
+  "description": "Rotating savings circles on Solana: stake at join, permissionless payouts, a credit record you own.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070a08",
+  "theme_color": "#070a08",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
