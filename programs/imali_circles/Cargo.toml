@@ -1,0 +1,28 @@
+[package]
+name = "imali_circles"
+version = "0.1.0"
+description = "Rotating savings circles (ROSCA) with on-chain enforcement and a portable credit record"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/PhumudzoManenzhe/ROSCA"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "imali_circles"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+# Required by `anchor build` on Anchor 0.30+ so the IDL can be generated from the
+# program crate without instantiating the runtime.
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "0.31.1", features = ["init-if-needed"] }
+anchor-spl = "0.31.1"
+
+[lints.rust]
+unexpected_cfgs = { level = "allow", check-cfg = ['cfg(target_os, values("solana"))'] }
