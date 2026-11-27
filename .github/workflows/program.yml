@@ -73,6 +73,12 @@ jobs:
       - name: Unit tests
         run: cargo test -p imali_circles --lib
 
+      # No validator and no toolchain: the suite is read against the committed IDL,
+      # so a renamed instruction or a misspelled account fails in a second instead
+      # of twenty minutes into the build below.
+      - name: Suite matches the IDL
+        run: npm run test:suite
+
       - name: Keypair
         run: |
           mkdir -p ~/.config/solana

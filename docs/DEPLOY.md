@@ -147,7 +147,7 @@ change to an instruction signature, or the client and the program will drift.
 
 - [ ] `anchor build` clean, no warnings that indicate unused accounts
 - [ ] `cargo test -p imali_circles --lib` green — 12 unit tests, no validator needed
-- [ ] `anchor test` green — 15 cases
+- [ ] `anchor test` green — 19 cases
 - [ ] `anchor deploy` on devnet, id copied
 - [ ] `anchor keys sync` run, then grep for consistency (command above)
 - [ ] `npm run idl` committed

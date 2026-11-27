@@ -26,7 +26,8 @@ submission without guessing. Each row states a claim, then the exact artifact th
 | Deployment status is stated, not assumed | `submission.json` → `disqualification_checks.program_deployed` | `solana program show <PROGRAM_ID> --url devnet`; the flag is `false` until that command returns an owner |
 | The program ID is consistent across the repo | `declare_id!` in `lib.rs`, `[programs.devnet]` in `Anchor.toml`, `app/src/lib/pdas.ts`, README header | grep the ID |
 | Machine-readable program spec committed | `idl/imali_circles.json` | `jq '.instructions \| length' idl/imali_circles.json` → `10` |
-| Tested, including failure paths | `tests/imali_circles.ts` (15 cases, validator required) | `anchor test` |
+| Tested, including failure paths | `tests/imali_circles.ts` (19 cases, validator required) | `anchor test` |
+| Every instruction has a case | `scripts/check-suite.mjs` — all 10 instructions called, argument counts and account keys checked against the IDL, no validator | `npm run test:suite` |
 | Tested where a bug would be silent | 12 unit tests over the account sizes, the paid mask, the late-fee rounding, the recipient, the agent cap and the credit score — no validator, runs in under a millisecond | `cargo test -p imali_circles --lib` |
 | PDAs, not just token transfers | 4 account types plus the vault, each with its own seed namespace | `state.rs` + `#[account(seeds = ...)]` in every `#[derive(Accounts)]` |
 | SPL Token CPIs signed by a PDA | `token::transfer` with `vault_authority` seeds in `execute_payout.rs`, `contribute.rs`, `join_circle.rs`, `settle_debt.rs` | read the CPI blocks |

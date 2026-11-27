@@ -260,6 +260,51 @@ describe("imali_circles", () => {
     return signers.length ? builder.signers(signers).rpc() : builder.rpc();
   }
 
+  /**
+   * Repay a penalty that has become cash debt.
+   *
+   * `settle_debt` exists for the one case where the fee cannot be withheld: the
+   * member was marked late *after* they had already taken the pot, so there is no
+   * future payout left to subtract from.
+   */
+  async function settleDebt(
+    circle: PublicKey,
+    member: { kp: Keypair; ata: PublicKey },
+    amount: number
+  ) {
+    const vaultAuthority = vaultAuthorityPda(circle);
+    await program.methods
+      .settleDebt(new BN(amount))
+      .accounts({
+        memberWallet: member.kp.publicKey,
+        circle,
+        member: memberPda(circle, member.kp.publicKey),
+        memberToken: member.ata,
+        vaultAuthority,
+        vault: anchor.utils.token.associatedAddress({ mint, owner: vaultAuthority }),
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: anchor.utils.token.ASSOCIATED_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([member.kp])
+      .rpc();
+  }
+
+  /** Reclaim a finished circle's rent. Refuses while the vault still holds anything. */
+  async function closeCircle(target: PublicKey) {
+    const vaultAuthority = vaultAuthorityPda(target);
+    await program.methods
+      .closeCircle()
+      .accounts({
+        creator: creator.publicKey,
+        circle: target,
+        vaultAuthority,
+        vault: anchor.utils.token.associatedAddress({ mint, owner: vaultAuthority }),
+        tokenProgram: TOKEN_PROGRAM_ID,
+      })
+      .rpc();
+  }
+
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
   /** Assert a promise rejects with a message matching `re`. */
@@ -739,5 +784,103 @@ describe("imali_circles", () => {
     expect(credit.onTimeStreak).to.equal(1);
     expect(credit.volume.toNumber()).to.equal(50 * ONE);
     expect(credit.score).to.be.greaterThan(0);
+  });
+
+  // ─────────────────────────── debt and closure ───────────────────────────
+
+  it("turns a late fee into collectable debt once the payout is spent", async () => {
+    const { circle, vaultAuthority } = await createCircle({
+      contribution: 100 * ONE,
+      periodSecs: 5,
+      maxMembers: 3,
+      lateFeeBps: 500,
+    });
+    const a = await makeMember();
+    const b = await makeMember();
+    const c = await makeMember();
+    for (const m of [a, b, c]) await join(circle, m.kp);
+    await commitAndStart(
+      circle,
+      [a.kp.publicKey, b.kp.publicKey, c.kp.publicKey],
+      Buffer.alloc(32, 61)
+    );
+
+    // Round 0 pays `a`. From then on they have no payout left to deduct a fee from.
+    await sleep(7000);
+    await payout(circle, a.kp.publicKey);
+
+    await sleep(7000);
+    await markLate(circle, a.kp.publicKey);
+
+    const marked = await program.account.member.fetch(memberPda(circle, a.kp.publicKey));
+    const penalty = marked.debt.toNumber();
+    expect(penalty).to.equal(5 * ONE); // 500 bps of a 100-token contribution
+    expect(penalty).to.be.lessThan(100 * ONE); // cheaper to settle than to default
+    expect(marked.penaltyOwed.toNumber()).to.equal(0); // debt, not a withheld payout
+
+    // Marking is idempotent per round: one miss cannot be charged twice.
+    await expectError(markLate(circle, a.kp.publicKey), /AlreadyMarkedThisRound/);
+
+    const vault = anchor.utils.token.associatedAddress({ mint, owner: vaultAuthority });
+    const walletBefore = Number((await getAccount(connection, a.ata)).amount);
+    const vaultBefore = Number((await getAccount(connection, vault)).amount);
+
+    await settleDebt(circle, a, 2 * ONE);
+
+    const settled = await program.account.member.fetch(memberPda(circle, a.kp.publicKey));
+    expect(settled.debt.toNumber()).to.equal(penalty - 2 * ONE);
+    expect(Number((await getAccount(connection, a.ata)).amount)).to.equal(walletBefore - 2 * ONE);
+    expect(Number((await getAccount(connection, vault)).amount)).to.equal(vaultBefore + 2 * ONE);
+
+    // Settled cash joins the dividend pool the final recipient receives.
+    const midState = await program.account.circle.fetch(circle);
+    expect(midState.penaltyPool.toNumber()).to.equal(2 * ONE);
+
+    // More than is owed is refused, so a settlement cannot be used as a deposit.
+    await expectError(settleDebt(circle, a, penalty), /DebtOverpayment/);
+
+    await settleDebt(circle, a, penalty - 2 * ONE);
+    const cleared = await program.account.member.fetch(memberPda(circle, a.kp.publicKey));
+    expect(cleared.debt.toNumber()).to.equal(0);
+
+    // Nothing owed is not a settlement.
+    await expectError(settleDebt(circle, a, ONE), /NoDebt/);
+  });
+
+  it("closes a completed circle and hands the rent back", async () => {
+    const { circle, vaultAuthority } = await createCircle({
+      contribution: 100 * ONE,
+      periodSecs: 5,
+      maxMembers: 2,
+      lateFeeBps: 500,
+    });
+    const a = await makeMember();
+    const b = await makeMember();
+    await join(circle, a.kp);
+    await join(circle, b.kp);
+    await commitAndStart(circle, [a.kp.publicKey, b.kp.publicKey], Buffer.alloc(32, 71));
+
+    // A circle still running has nothing to close and no rent to reclaim.
+    await expectError(closeCircle(circle), /CircleNotActive/);
+
+    await sleep(7000);
+    await payout(circle, a.kp.publicKey);
+    await sleep(7000);
+    await payout(circle, b.kp.publicKey);
+
+    const finished = await program.account.circle.fetch(circle);
+    expect(finished.status).to.deep.equal({ completed: {} });
+
+    // The final payout swept the vault to zero. That is the precondition, and the
+    // only way to reach it is for every round to have been paid out.
+    const vault = anchor.utils.token.associatedAddress({ mint, owner: vaultAuthority });
+    expect(Number((await getAccount(connection, vault)).amount)).to.equal(0);
+
+    const rentBefore = await connection.getBalance(creator.publicKey);
+    await closeCircle(circle);
+
+    expect(await connection.getAccountInfo(circle)).to.equal(null);
+    expect(await connection.getAccountInfo(vault)).to.equal(null);
+    expect(await connection.getBalance(creator.publicKey)).to.be.greaterThan(rentBefore);
   });
 });

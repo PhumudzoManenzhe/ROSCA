@@ -175,6 +175,13 @@ npm run idl
 anchor test
 ```
 
+One thing here looks like a bug and is not. `idl/imali_circles.json` names fields in
+`snake_case` (`member_count`), because that is what `anchor build` emits — the IDL mirrors the
+Rust. Anchor's `Program` namespace camel-cases it for you, which is why the tests read
+`state.memberCount`. `app/src/lib/read.ts` deliberately bypasses `Program` and drives
+`BorshCoder` directly, so it must use the raw `snake_case` names. Converting either side would
+break it.
+
 Then run the app against a real circle:
 
 ```bash
@@ -237,13 +244,25 @@ test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 The thirteenth is Anchor's own `test_id`, which checks the declared program id.
 
+### The suite, checked without running it
+
+```bash
+npm run test:suite
+```
+
+`scripts/check-suite.mjs` reads `tests/imali_circles.ts` and the committed IDL and agrees
+that all ten instructions are called, each with the right number of arguments and the right
+account keys. It cannot know whether the program behaves — that is the next layer's job — but
+it runs in a second, and it catches the mistakes that would otherwise be found twenty minutes
+into a CI build.
+
 ### The whole lifecycle, against a validator
 
 ```bash
 anchor test
 ```
 
-`tests/imali_circles.ts`, fifteen cases. This layer starts a validator, deploys the
+`tests/imali_circles.ts`, nineteen cases. This layer starts a validator, deploys the
 program and drives real transactions through it, so it is the one that exercises
 the CPI into SPL Token, the PDA signatures and the `Clock` deadlines against the
 actual runtime rather than against my reading of it:
@@ -265,6 +284,10 @@ actual runtime rather than against my reading of it:
 | 13 | accrues a late fee and refuses to mark the same round twice |
 | 14 | deducts the accrued penalty from the defaulter's own payout |
 | 15 | registers an agent policy and enforces the per-epoch action cap |
+| 16 | rejects an agent signer that does not match the policy |
+| 17 | builds a portable on-chain credit history from contributions |
+| 18 | turns a late fee into collectable debt once the payout is spent |
+| 19 | closes a completed circle and hands the rent back |
 
 This suite needs a Solana validator and the Anchor CLI, so its output is not
 reproduced here: it has not been run in the development environment yet. The

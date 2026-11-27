@@ -10,7 +10,7 @@
 // (`sha256("global:<ix>")`, `sha256("account:<Name>")`, `sha256("event:<Name>")`,
 // first eight bytes), and every account's byte layout is asserted against the
 // hand-computed sizes in `programs/imali_circles/src/constants.rs`. If a field is
-// added to a Rust struct and this file is not updated, `npm run idl:check` fails.
+// added to a Rust struct and this file is not updated, `npm run idl:synth` fails.
 //
 // `npm run idl` (scripts/publish-idl.mjs) overwrites this file with the real output
 // of `anchor build` once a toolchain is available. Until then this is the contract.
