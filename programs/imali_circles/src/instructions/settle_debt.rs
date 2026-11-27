@@ -72,7 +72,10 @@ pub fn handler(ctx: Context<SettleDebt>, amount: u64) -> Result<()> {
         ImaliError::CircleNotActive
     );
     require!(outstanding > 0, ImaliError::NoDebt);
-    require!(amount > 0 && amount <= outstanding, ImaliError::DebtOverpayment);
+    require!(
+        amount > 0 && amount <= outstanding,
+        ImaliError::DebtOverpayment
+    );
 
     token::transfer(
         CpiContext::new(

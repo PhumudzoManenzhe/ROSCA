@@ -15,6 +15,12 @@
 //! much authority it is given.
 
 #![allow(clippy::too_many_arguments)]
+// Anchor 0.31 expands each `init_if_needed` account (the credit records) into a call
+// to `AccountInfo::realloc`, which Anchor itself now deprecates in favour of
+// `resize`. The call is emitted by the macro at the crate root, not inside
+// `#[program]`, so the allow has to be crate-wide - and it is only stating that
+// there is no deprecated call of ours to remove.
+#![allow(deprecated)]
 
 use anchor_lang::prelude::*;
 
@@ -70,10 +76,7 @@ pub mod imali_circles {
     }
 
     /// Publish `sha256(order || salt)` while the circle is still forming.
-    pub fn commit_rotation(
-        ctx: Context<CommitRotation>,
-        commitment: [u8; 32],
-    ) -> Result<()> {
+    pub fn commit_rotation(ctx: Context<CommitRotation>, commitment: [u8; 32]) -> Result<()> {
         instructions::commit_rotation::handler(ctx, commitment)
     }
 
@@ -104,10 +107,7 @@ pub mod imali_circles {
     }
 
     /// Repay a penalty that accrued after this member was already paid.
-    pub fn settle_debt(
-        ctx: Context<SettleDebt>,
-        amount: u64,
-    ) -> Result<()> {
+    pub fn settle_debt(ctx: Context<SettleDebt>, amount: u64) -> Result<()> {
         instructions::settle_debt::handler(ctx, amount)
     }
 

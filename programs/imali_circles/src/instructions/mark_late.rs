@@ -68,10 +68,7 @@ pub fn handler(ctx: Context<MarkLate>) -> Result<()> {
         !ctx.accounts.member.has_paid_round(round),
         ImaliError::MemberAlreadyPaid
     );
-    require!(
-        now > circle.next_payout_ts,
-        ImaliError::NotDueForPenalty
-    );
+    require!(now > circle.next_payout_ts, ImaliError::NotDueForPenalty);
     require!(
         !ctx.accounts.member.was_marked_late_this_round(round),
         ImaliError::AlreadyMarkedThisRound

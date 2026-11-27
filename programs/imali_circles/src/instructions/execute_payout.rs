@@ -104,11 +104,7 @@ pub fn handler(ctx: Context<ExecutePayout>) -> Result<()> {
     // ── the destination is derived, never supplied ──────────────────────────
     let expected_recipient = circle.rotation[round as usize];
     let recipient_key = ctx.accounts.recipient.key();
-    require_keys_eq!(
-        expected_recipient,
-        recipient_key,
-        ImaliError::NotRecipient
-    );
+    require_keys_eq!(expected_recipient, recipient_key, ImaliError::NotRecipient);
     require!(
         !ctx.accounts.member.has_received,
         ImaliError::AlreadyReceived
@@ -126,7 +122,12 @@ pub fn handler(ctx: Context<ExecutePayout>) -> Result<()> {
     // ── agent path: capped on-chain ─────────────────────────────────────────
     let mut by_agent = false;
     if let Some(policy) = ctx.accounts.policy.as_mut() {
-        policy.authorize(&circle.key(), &ctx.accounts.cranker.key(), now, PolicyAction::Payout)?;
+        policy.authorize(
+            &circle.key(),
+            &ctx.accounts.cranker.key(),
+            now,
+            PolicyAction::Payout,
+        )?;
         policy.consume(now)?;
         by_agent = true;
         emit!(AgentActionRecorded {

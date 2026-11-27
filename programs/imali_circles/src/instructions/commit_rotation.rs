@@ -27,10 +27,7 @@ pub fn handler(ctx: Context<CommitRotation>, commitment: [u8; 32]) -> Result<()>
         ctx.accounts.circle.member_count == ctx.accounts.circle.max_members,
         ImaliError::CircleIncomplete
     );
-    require!(
-        commitment != [0u8; 32],
-        ImaliError::RotationNotCommitted
-    );
+    require!(commitment != [0u8; 32], ImaliError::RotationNotCommitted);
 
     let circle = &mut ctx.accounts.circle;
     circle.rotation_commitment = commitment;

@@ -8,17 +8,12 @@ use crate::errors::ImaliError;
 /// `Forming`  — accepting members, rotation not yet fixed.
 /// `Active`   — rotation revealed, rounds running.
 /// `Completed`— every member has been paid exactly once.
-#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum CircleStatus {
+    #[default]
     Forming,
     Active,
     Completed,
-}
-
-impl Default for CircleStatus {
-    fn default() -> Self {
-        CircleStatus::Forming
-    }
 }
 
 /// What a `AgentPolicy` is allowed to authorise.
@@ -202,6 +197,7 @@ impl Default for Member {
 /// One per wallet, across every circle, and it is a PDA — so there is no transfer
 /// instruction to forget to disable. This is the account a lending protocol reads.
 #[account]
+#[derive(Default)]
 pub struct CreditRecord {
     pub owner: Pubkey,
     pub rounds_paid: u64,
@@ -215,23 +211,6 @@ pub struct CreditRecord {
     pub score: u16,
     pub last_activity: i64,
     pub bump: u8,
-}
-
-impl Default for CreditRecord {
-    fn default() -> Self {
-        Self {
-            owner: Pubkey::default(),
-            rounds_paid: 0,
-            rounds_missed: 0,
-            circles_completed: 0,
-            on_time_streak: 0,
-            best_streak: 0,
-            volume: 0,
-            score: 0,
-            last_activity: 0,
-            bump: 0,
-        }
-    }
 }
 
 /// On-chain caps for the treasurer agent.

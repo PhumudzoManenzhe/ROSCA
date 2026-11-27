@@ -62,9 +62,7 @@ pub fn handler(
     policy.actions_used = 0;
     policy.epoch_start = now;
     policy.epoch_len = epoch_secs;
-    policy.expires_at = now
-        .checked_add(ttl_secs)
-        .ok_or(ImaliError::MathOverflow)?;
+    policy.expires_at = now.checked_add(ttl_secs).ok_or(ImaliError::MathOverflow)?;
     policy.allow_payout = allow_payout;
     policy.allow_mark_late = allow_mark_late;
     policy.bump = ctx.bumps.policy;

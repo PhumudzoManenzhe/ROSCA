@@ -62,14 +62,20 @@ pub fn handler(
     max_members: u8,
     late_fee_bps: u16,
 ) -> Result<()> {
-    let name_len = name.as_bytes().len();
-    require!(name_len > 0 && name_len <= MAX_NAME_LEN, ImaliError::NameTooLong);
+    let name_len = name.len();
+    require!(
+        name_len > 0 && name_len <= MAX_NAME_LEN,
+        ImaliError::NameTooLong
+    );
     require!(contribution > 0, ImaliError::InvalidContribution);
     require!(
-        period_secs >= MIN_PERIOD_SECS && period_secs <= MAX_PERIOD_SECS,
+        (MIN_PERIOD_SECS..=MAX_PERIOD_SECS).contains(&period_secs),
         ImaliError::InvalidPeriod
     );
-    require!(grace_secs >= 0 && grace_secs <= MAX_PERIOD_SECS, ImaliError::InvalidPeriod);
+    require!(
+        (0..=MAX_PERIOD_SECS).contains(&grace_secs),
+        ImaliError::InvalidPeriod
+    );
     require!(
         max_members >= 2 && (max_members as usize) <= MAX_MEMBERS,
         ImaliError::InvalidMaxMembers
