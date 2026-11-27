@@ -66,6 +66,13 @@ jobs:
       - name: Clippy (program only)
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      # The mechanism's arithmetic - who pays what, which bit means which round,
+      # what a miss costs - depends on no runtime at all, so it is tested here in
+      # seconds rather than behind a validator. `anchor test` covers the same
+      # behaviour end to end further down.
+      - name: Unit tests
+        run: cargo test -p imali_circles --lib
+
       - name: Keypair
         run: |
           mkdir -p ~/.config/solana

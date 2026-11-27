@@ -278,3 +278,226 @@ impl AgentPolicy {
         Ok(())
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The arithmetic the mechanism rests on.
+//
+// Everything below decides who pays what, without touching the runtime - which is
+// what makes it testable here with nothing but rustc. `tests/imali_circles.ts`
+// covers the same behaviour end to end against a validator; this is the layer
+// underneath it, and it runs in a second.
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::constants::{
+        CIRCLE_SIZE, CREDIT_SIZE, MAX_LATE_FEE_BPS, MAX_NAME_LEN, MEMBER_SIZE, POLICY_SIZE,
+    };
+    use anchor_lang::AnchorSerialize;
+
+    fn key(byte: u8) -> Pubkey {
+        Pubkey::new_from_array([byte; 32])
+    }
+
+    fn circle() -> Circle {
+        Circle {
+            creator: key(1),
+            mint: key(2),
+            circle_id: 7,
+            name: "Ubuntu Circle".to_string(),
+            contribution: 100_000_000,
+            period_secs: 604_800,
+            grace_secs: 86_400,
+            max_members: 4,
+            member_count: 4,
+            late_fee_bps: 500,
+            current_round: 0,
+            round_paid: 4,
+            rotation: [key(3); MAX_MEMBERS],
+            rotation_commitment: [3u8; 32],
+            rotation_salt: [4u8; 32],
+            next_payout_ts: 1_800_000_000,
+            penalty_pool: 0,
+            total_contributed: 400_000_000,
+            total_paid_out: 0,
+            created_at: 1_799_000_000,
+            bump: 255,
+            vault_bump: 254,
+            status: CircleStatus::Active,
+        }
+    }
+
+    /// What an `#[account]` costs on the ledger: the 8-byte discriminator plus the
+    /// borsh encoding, read back through the same serialiser Anchor writes with.
+    ///
+    /// `constants.rs` computes these sizes by hand; this is what keeps the hand
+    /// honest. Add a field without updating the constant and this fails, instead of
+    /// the account being allocated too small to deserialise.
+    #[test]
+    fn account_sizes_are_what_anchor_actually_writes() {
+        fn allocated<T: AnchorSerialize>(value: &T) -> usize {
+            8 + value.try_to_vec().unwrap().len()
+        }
+
+        // `name` is the only variable-width field, and the account is sized for the
+        // longest name `create_circle` accepts - so this is the real worst case.
+        let mut widest = circle();
+        widest.name = "x".repeat(MAX_NAME_LEN);
+        assert_eq!(allocated(&widest), CIRCLE_SIZE, "Circle vs CIRCLE_SIZE");
+
+        assert_eq!(
+            allocated(&Member::default()),
+            MEMBER_SIZE,
+            "Member vs MEMBER_SIZE"
+        );
+        assert_eq!(
+            allocated(&CreditRecord::default()),
+            CREDIT_SIZE,
+            "CreditRecord vs CREDIT_SIZE"
+        );
+        assert_eq!(
+            allocated(&AgentPolicy {
+                circle: key(1),
+                agent: key(2),
+                max_actions_per_epoch: 2,
+                actions_used: 1,
+                epoch_start: 1_800_000_000,
+                epoch_len: 3_600,
+                expires_at: 1_800_086_400,
+                allow_payout: true,
+                allow_mark_late: false,
+                bump: 255,
+            }),
+            POLICY_SIZE,
+            "AgentPolicy vs POLICY_SIZE"
+        );
+    }
+
+    /// One bit per round, and a second payment for a round is the same bit twice -
+    /// which is why `contribute` can refuse a duplicate without trusting the caller.
+    #[test]
+    fn the_paid_mask_answers_for_every_round_exactly_once() {
+        let mut member = Member::default();
+        for round in 0..MAX_MEMBERS as u8 {
+            assert!(!member.has_paid_round(round));
+        }
+
+        member.mark_paid_round(3);
+        assert!(member.has_paid_round(3));
+        assert!(!member.has_paid_round(2), "rounds are not ranges");
+        assert!(!member.has_paid_round(4));
+
+        member.mark_paid_round(3);
+        assert_eq!(
+            member.paid_mask,
+            1 << 3,
+            "paying twice is the same bit twice"
+        );
+
+        // `MAX_MEMBERS` is 10 precisely so every round fits in this u16.
+        let mut full = Member::default();
+        for round in 0..MAX_MEMBERS as u8 {
+            full.mark_paid_round(round);
+        }
+        assert_eq!(full.paid_mask, 0b11_1111_1111);
+    }
+
+    #[test]
+    fn the_late_fee_is_a_basis_point_share_rounded_down() {
+        let mut circle = circle();
+        circle.contribution = 100_000_000;
+
+        circle.late_fee_bps = 500;
+        assert_eq!(circle.late_fee_for(circle.contribution).unwrap(), 5_000_000);
+
+        circle.late_fee_bps = MAX_LATE_FEE_BPS;
+        assert_eq!(
+            circle.late_fee_for(circle.contribution).unwrap(),
+            20_000_000
+        );
+
+        // Rounded down, so the fee is never larger than the share it claims to be.
+        circle.contribution = 199;
+        circle.late_fee_bps = 500;
+        assert_eq!(circle.late_fee_for(circle.contribution).unwrap(), 9);
+    }
+
+    /// The recipient is a position in the rotation, never an address a caller chose.
+    #[test]
+    fn the_recipient_is_whoever_the_round_points_at_and_nobody_after() {
+        let mut circle = circle();
+        circle.member_count = 3;
+        circle.rotation = [Pubkey::default(); MAX_MEMBERS];
+        for (position, byte) in [11u8, 22, 33].into_iter().enumerate() {
+            circle.rotation[position] = key(byte);
+        }
+
+        circle.current_round = 0;
+        assert_eq!(circle.recipient(), Some(key(11)));
+        circle.current_round = 2;
+        assert_eq!(circle.recipient(), Some(key(33)));
+        circle.current_round = 3;
+        assert_eq!(circle.recipient(), None, "a finished circle owes nobody");
+
+        // The final round is the last member's, not the empty one after it.
+        circle.current_round = 1;
+        assert!(!circle.is_final_round());
+        circle.current_round = 2;
+        assert!(circle.is_final_round());
+
+        assert!(circle.is_member(&key(22)));
+        assert!(!circle.is_member(&key(44)));
+    }
+
+    /// The agent is bounded by state, not by a backend that promises to behave.
+    #[test]
+    fn an_agent_is_bounded_by_its_policy() {
+        let circle_key = key(7);
+        let agent = key(9);
+        let now = 1_800_000_000i64;
+        let mut policy = AgentPolicy {
+            circle: circle_key,
+            agent,
+            max_actions_per_epoch: 2,
+            actions_used: 0,
+            epoch_start: now,
+            epoch_len: 3_600,
+            expires_at: now + 86_400,
+            allow_payout: true,
+            allow_mark_late: false,
+            bump: 255,
+        };
+
+        // The right agent, on the right circle, taking a permitted action.
+        let permitted = policy.authorize(&circle_key, &agent, now, PolicyAction::Payout);
+        assert!(permitted.is_ok(), "payout was granted");
+
+        // An action it was not granted.
+        let denied = policy.authorize(&circle_key, &agent, now, PolicyAction::MarkLate);
+        assert!(denied.is_err(), "mark_late was never granted");
+
+        // A signer it does not name.
+        let foreign_signer = policy.authorize(&circle_key, &key(10), now, PolicyAction::Payout);
+        assert!(foreign_signer.is_err(), "only the named agent may act");
+
+        // A circle it does not belong to.
+        let foreign_circle = policy.authorize(&key(8), &agent, now, PolicyAction::Payout);
+        assert!(foreign_circle.is_err(), "a policy belongs to one circle");
+
+        // And nothing at all once it expires.
+        let expired = policy.authorize(&circle_key, &agent, now + 86_401, PolicyAction::Payout);
+        assert!(expired.is_err(), "an expired policy authorises nothing");
+
+        // Two actions in the epoch, then the third is refused.
+        policy.consume(now).unwrap();
+        policy.consume(now).unwrap();
+        assert!(policy.consume(now).is_err(), "the cap is the cap");
+
+        // The budget is per window, not per life: when the window elapses the
+        // allowance comes back on its own, with no instruction to reset it.
+        policy.consume(now + 3_600).unwrap();
+        assert_eq!(policy.actions_used, 1);
+        assert_eq!(policy.epoch_start, now + 3_600);
+    }
+}

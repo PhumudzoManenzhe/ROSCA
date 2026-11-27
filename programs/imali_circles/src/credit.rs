@@ -83,3 +83,75 @@ pub fn emit_snapshot(record: &CreditRecord, now: i64) {
         updated_at: now,
     });
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The score is the only number a lender ever sees, so it is worth pinning down.
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wallet_with_no_history_scores_zero() {
+        assert_eq!(compute_score(&CreditRecord::default()), 0);
+    }
+
+    /// 40 for the streak, 5 for the round: being reliable is worth more than the
+    /// payment itself, which is the behaviour the circle is trying to buy.
+    #[test]
+    fn an_on_time_round_is_worth_the_streak_plus_the_round() {
+        let mut record = CreditRecord::default();
+        record_payment(&mut record, 100, 1);
+        assert_eq!(record.score, 45);
+
+        record_payment(&mut record, 100, 2);
+        assert_eq!(record.score, 90);
+        assert_eq!(record.best_streak, 2);
+        assert_eq!(record.volume, 200);
+    }
+
+    #[test]
+    fn a_miss_costs_more_than_an_on_time_round_earns() {
+        let mut record = CreditRecord::default();
+        for _ in 0..4 {
+            record_payment(&mut record, 100, 0);
+        }
+        let earned = record.score;
+        assert_eq!(earned, 180);
+
+        record_miss(&mut record, 0);
+        assert_eq!(record.rounds_missed, 1);
+        assert_eq!(record.on_time_streak, 0, "the streak is what a miss costs");
+        assert!(
+            record.score < earned,
+            "missing must lower the score, not just fail to raise it"
+        );
+    }
+
+    #[test]
+    fn a_circle_completed_is_worth_a_hundred() {
+        let mut record = CreditRecord::default();
+        record_completion(&mut record, 0);
+        assert_eq!(record.circles_completed, 1);
+        assert_eq!(record.score, COMPLETION_WEIGHT as u16);
+    }
+
+    /// Both ends are clamped: a spotless record cannot promise more than 1000, and a
+    /// bad one cannot go negative - a lender reading 0 knows it is a floor, not a
+    /// measured value.
+    #[test]
+    fn the_score_is_clamped_at_both_ends() {
+        let mut excellent = CreditRecord::default();
+        for _ in 0..40 {
+            record_payment(&mut excellent, 0, 0);
+        }
+        assert_eq!(excellent.score, MAX_SCORE);
+
+        let mut poor = CreditRecord::default();
+        for _ in 0..10 {
+            record_miss(&mut poor, 0);
+        }
+        assert_eq!(poor.score, 0);
+    }
+}
