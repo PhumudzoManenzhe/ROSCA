@@ -51,6 +51,24 @@ export function circleMemberAccounts(
   };
 }
 
+/** The account bundle for `mark_late`, whose `policy` is present only for an agent. */
+export function markLateAccounts(
+  circle: PublicKey,
+  authority: PublicKey,
+  target: PublicKey,
+  policy: PublicKey | null
+) {
+  return {
+    authority,
+    circle,
+    target,
+    member: memberPda(circle, target),
+    credit: creditPda(target),
+    systemProgram: SYSTEM_PROGRAM,
+    policy,
+  };
+}
+
 /** The account bundle for `execute_payout`, whose recipient is derived on chain. */
 export function payoutAccounts(
   circle: PublicKey,

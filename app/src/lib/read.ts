@@ -97,6 +97,8 @@ export type MemberView = {
   index: number;
   paidMask: number;
   paidThisRound: boolean;
+  /** `last_marked_round == current_round`. The program rejects a second mark. */
+  markedLateThisRound: boolean;
   hasReceived: boolean;
   penaltyOwed: string;
   debt: string;
@@ -271,6 +273,7 @@ export async function loadCircle(address: string): Promise<CircleSnapshot | null
       index,
       paidMask: member?.paid_mask ?? 0,
       paidThisRound: member ? (member.paid_mask & (1 << currentRound)) !== 0 : false,
+      markedLateThisRound: member?.last_marked_round === currentRound,
       hasReceived: member?.has_received ?? false,
       penaltyOwed: toStringInt(member?.penalty_owed),
       debt: toStringInt(member?.debt),

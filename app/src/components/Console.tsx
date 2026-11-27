@@ -53,13 +53,15 @@ function describeEvent(event: EventView): { label: string; detail: string } {
       ? formatToken(String(value), MINT_DECIMALS, { maxFrac: 2 })
       : String(value);
   };
+  /* The program counts rounds from zero; every label on screen counts from R1. */
+  const roundNo = (key: string) => String(Number(d[key] ?? 0) + 1);
 
   switch (event.name) {
     case "MemberJoined":
       return { label: "Member joined", detail: `${short("member")} staked round 0 · ${num("stake", 1)} ${MINT_SYMBOL}` };
     case "ContributionMade":
       return {
-        label: `Round ${num("round")} contribution`,
+        label: `Round ${roundNo("round")} contribution`,
         detail: `${short("member")} paid ${num("amount", 1)} ${MINT_SYMBOL} · ${num("round_paid")}/${num("member_count")} funded`,
       };
     case "MemberMarkedLate":
@@ -69,7 +71,7 @@ function describeEvent(event: EventView): { label: string; detail: string } {
       };
     case "PayoutExecuted":
       return {
-        label: `Round ${num("round")} paid`,
+        label: `Round ${roundNo("round")} paid`,
         detail: `${short("recipient")} received ${num("payout", 1)} ${MINT_SYMBOL}${
           Number(d.penalty_withheld ?? 0) > 0 ? ` · ${num("penalty_withheld", 1)} withheld` : ""
         }${d.by_agent ? " · agent" : ""}`,

@@ -15,11 +15,13 @@ type Result = {
 };
 
 /**
- * One button, one real transaction.
+ * Two buttons, two real transactions.
  *
- * This is the whole agent argument in a control: the server signs
- * `execute_payout`, which has no destination parameter, so the agent cannot
- * decide who gets paid. The cap you see comes from the `AgentPolicy` account, not
+ * This is the whole agent argument in a control. It can pay the next member
+ * (an instruction with no destination parameter) and it can mark an unpaid
+ * member late (an instruction the program rejects unless the deadline has
+ * passed and the target has not already paid). Neither call carries a chosen
+ * payee or an amount. The cap you see comes from the `AgentPolicy` account, not
  * from anything this component believes.
  */
 export function AgentPanel({
@@ -32,20 +34,21 @@ export function AgentPanel({
   policy: PolicyView | null;
 }) {
   const router = useRouter();
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"pay" | "mark_late" | null>(null);
   const [result, setResult] = useState<Result | null>(null);
 
   const exhausted = policy ? policy.actionsUsed >= policy.maxActionsPerEpoch : false;
   const expired = policy ? Math.floor(Date.now() / 1000) > policy.expiresAt : false;
 
-  async function act() {
-    setPending(true);
+  /** Ask the agent to act. The server decides the account list; this only names the action. */
+  async function act(action: "pay" | "mark_late") {
+    setPending(action);
     setResult(null);
     try {
       const response = await fetch("/api/agent", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ circle }),
+        body: JSON.stringify({ circle, action }),
       });
       const payload = (await response.json()) as Result;
 
@@ -58,7 +61,7 @@ export function AgentPanel({
     } catch {
       setResult({ error: "The agent endpoint is unreachable." });
     } finally {
-      setPending(false);
+      setPending(null);
     }
   }
 
@@ -101,14 +104,29 @@ export function AgentPanel({
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={act}
-        disabled={pending || status !== "active" || !policy}
-        className="mt-1 w-full rounded-md border border-gold/50 bg-gold/10 px-3 py-2.5 font-mono text-[0.72rem] uppercase tracking-[0.1em] text-gold transition hover:bg-gold/20 disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-muted"
-      >
-        {pending ? "agent signing…" : status === "active" ? "let the agent pay the next member" : "nothing to pay yet"}
-      </button>
+      <div className="mt-1 flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => act("pay")}
+          disabled={pending !== null || status !== "active" || !policy}
+          className="w-full rounded-md border border-gold/50 bg-gold/10 px-3 py-2.5 font-mono text-[0.72rem] uppercase tracking-[0.1em] text-gold transition hover:bg-gold/20 disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-muted"
+        >
+          {pending === "pay"
+            ? "agent signing…"
+            : status === "active"
+              ? "let the agent pay the next member"
+              : "nothing to pay yet"}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => act("mark_late")}
+          disabled={pending !== null || status !== "active" || !policy}
+          className="w-full rounded-md border border-line-2 bg-surface-2 px-3 py-2.5 font-mono text-[0.72rem] uppercase tracking-[0.1em] text-sand transition hover:border-sand/40 disabled:cursor-not-allowed disabled:text-muted"
+        >
+          {pending === "mark_late" ? "agent signing…" : "mark an unpaid member late"}
+        </button>
+      </div>
 
       {result?.error ? (
         <p className="rounded border border-clay/40 bg-clay/10 px-2.5 py-2 font-mono text-[0.65rem] leading-relaxed text-clay">
@@ -118,7 +136,7 @@ export function AgentPanel({
 
       {result?.signature ? (
         <p className="rounded border border-jade/40 bg-jade/10 px-2.5 py-2 font-mono text-[0.65rem] leading-relaxed text-jade">
-          paid ·{" "}
+          {result.event?.name === "MemberMarkedLate" ? "marked late" : "paid"} ·{" "}
           <a href={explorerTx(result.signature)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
             {shortAddress(result.signature, 6)}
           </a>

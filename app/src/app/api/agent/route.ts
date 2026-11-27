@@ -1,7 +1,7 @@
 import { PublicKey } from "@solana/web3.js";
 import { NextResponse } from "next/server";
 
-import { payoutAccounts } from "@/lib/server/accounts";
+import { payoutAccounts, markLateAccounts } from "@/lib/server/accounts";
 import { buildInstruction, keypairFromEnv, sendWithSigner } from "@/lib/server/program";
 import { policyPda } from "@/lib/pdas";
 import { coder, getConnection, loadCircle } from "@/lib/read";
@@ -9,12 +9,20 @@ import { coder, getConnection, loadCircle } from "@/lib/read";
 /**
  * The treasurer agent, acting on its own authority.
  *
- * This endpoint exists to demonstrate one property: the agent can pay the next
- * member without being able to choose who that is. It builds `execute_payout`,
- * which takes no destination argument, and the recipient is resolved from
- * `circle.rotation[circle.current_round]` inside the program. The `AgentPolicy`
- * account caps how many times per epoch it may do this, and expiry is enforced on
- * chain — so even a compromised agent server cannot drain the vault or pay itself.
+ * This endpoint exists to demonstrate one property: the agent can act without
+ * being able to choose the outcome.
+ *
+ *   action: "pay"        builds `execute_payout`, which takes no destination
+ *                        argument; the recipient is resolved from
+ *                        `circle.rotation[circle.current_round]` inside the program.
+ *
+ *   action: "mark_late"  picks the overdue member itself and accrues the penalty
+ *                        against that member's own future payout. It cannot name a
+ *                        member who has paid, one already marked this round, or act
+ *                        before the deadline — the program rejects all three.
+ *
+ * Both are capped per epoch and expire on chain through the `AgentPolicy` account,
+ * so even a compromised agent server cannot drain the vault or pay itself.
  */
 
 export const runtime = "nodejs";
@@ -39,6 +47,9 @@ function rateLimited(key: string): boolean {
 const FRIENDLY: Record<string, string> = {
   PayoutTooEarly: "The round is still open. The deadline has not passed yet.",
   RoundIncomplete: "Not everyone has contributed for this round, and the grace window is still open.",
+  NotDueForPenalty: "Nobody can be marked late until the round deadline passes.",
+  AlreadyMarkedThisRound: "That member has already been marked late for this round.",
+  MemberAlreadyPaid: "That member has already paid, so there is nothing to mark.",
   AgentActionCapReached: "The agent has used every action in this epoch. That is the cap working.",
   AgentExpired: "The agent's authorisation has expired. That is the expiry working.",
   NotRecipient: "The derived recipient is not the next member in the rotation.",
@@ -51,6 +62,31 @@ function explain(error: unknown): string {
   const match = /Error Code: (\w+)/.exec(message);
   if (match && FRIENDLY[match[1]]) return FRIENDLY[match[1]];
   return message.split("\n")[0].slice(0, 300);
+}
+
+/**
+ * Re-read the event the chain actually emitted.
+ *
+ * The transaction is already confirmed by the time we get here, so a decode
+ * failure is a reporting loss, not a failure: return null and let the UI fall
+ * back to the signature alone.
+ */
+async function emittedEvent(signature: string, name: string): Promise<Record<string, unknown> | null> {
+  try {
+    const connection = getConnection();
+    const confirmed = await connection.getTransaction(signature, {
+      maxSupportedTransactionVersion: 0,
+      commitment: "confirmed",
+    });
+    for (const line of confirmed?.meta?.logMessages ?? []) {
+      if (!line.startsWith("Program data: ")) continue;
+      const decoded = coder.events.decode(line) as { name: string; data: Record<string, unknown> } | null;
+      if (decoded?.name === name) return { name: decoded.name, ...decoded.data };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -71,13 +107,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "rate_limited", message: "Give it a minute." }, { status: 429 });
   }
 
+  let body: { circle?: string; action?: string; target?: string };
   let circle: PublicKey;
   try {
-    const body = (await request.json()) as { circle?: string };
+    body = (await request.json()) as { circle?: string; action?: string; target?: string };
     circle = new PublicKey(body.circle ?? "");
   } catch {
     return NextResponse.json({ message: "Send { circle: <address> }." }, { status: 400 });
   }
+
+  const action = body.action === "mark_late" ? "mark_late" : "pay";
 
   const snapshot = await loadCircle(circle.toBase58());
   if (!snapshot) {
@@ -90,48 +129,76 @@ export async function POST(request: Request) {
     );
   }
 
-  const recipient = snapshot.rotation[snapshot.currentRound];
-  if (!recipient) {
-    return NextResponse.json({ message: "There is no recipient for this round." }, { status: 409 });
-  }
-
   const policyAddress = snapshot.policy ? policyPda(circle) : null;
 
   try {
-    const accounts = payoutAccounts(circle, new PublicKey(recipient), new PublicKey(snapshot.mint), policyAddress);
-    const instruction = await buildInstruction("executePayout", [], {
-      cranker: agent.publicKey,
-      ...accounts,
-    });
+    let instruction;
+    let target: string;
+
+    // The member the current round will pay, derived on chain, never supplied.
+    const recipient = snapshot.rotation[snapshot.currentRound];
+
+    if (action === "mark_late") {
+      /*
+       * The one choice the agent gets. It is made from state it read a moment ago,
+       * and the program re-checks all of it: the member must be unpaid this round,
+       * unmarked this round, and past the deadline. Naming someone who has paid, or
+       * calling early, fails on chain rather than being filtered here and trusted.
+       *
+       * Members who have already collected are considered last. Marking them is still
+       * valid — the program turns the fee into debt they must settle before the
+       * circle closes — but a fee that can come out of a payout still to come is the
+       * mechanism this product exists for, so the agent exhausts that first.
+       */
+      const overdue = snapshot.members
+        .filter((member) => !member.paidThisRound && !member.markedLateThisRound)
+        .sort((a, b) => Number(b.owner === recipient) - Number(a.owner === recipient));
+
+      const chosen = body.target ? overdue.find((member) => member.owner === body.target) : overdue[0];
+
+      if (!chosen) {
+        return NextResponse.json(
+          {
+            message: body.target
+              ? "That member has either paid for this round or already been marked late."
+              : "Everyone has paid for this round, so there is nobody to mark.",
+          },
+          { status: 409 }
+        );
+      }
+
+      target = chosen.owner;
+      instruction = await buildInstruction(
+        "markLate",
+        [],
+        markLateAccounts(circle, agent.publicKey, new PublicKey(target), policyAddress)
+      );
+    } else {
+      if (!recipient) {
+        return NextResponse.json({ message: "There is no recipient for this round." }, { status: 409 });
+      }
+      target = recipient;
+      instruction = await buildInstruction("executePayout", [], {
+        cranker: agent.publicKey,
+        ...payoutAccounts(circle, new PublicKey(recipient), new PublicKey(snapshot.mint), policyAddress),
+      });
+    }
 
     const signature = await sendWithSigner(instruction, agent);
 
     // Report what the chain actually did, not what we expected it to do.
-    let event: Record<string, unknown> | null = null;
-    try {
-      const connection = getConnection();
-      const confirmed = await connection.getTransaction(signature, {
-        maxSupportedTransactionVersion: 0,
-        commitment: "confirmed",
-      });
-      for (const line of confirmed?.meta?.logMessages ?? []) {
-        if (!line.startsWith("Program data: ")) continue;
-        const decoded = coder.events.decode(line) as { name: string; data: Record<string, unknown> } | null;
-        if (decoded?.name === "PayoutExecuted") {
-          event = { name: decoded.name, ...decoded.data };
-          break;
-        }
-      }
-    } catch {
-      event = null;
-    }
+    const event = await emittedEvent(signature, action === "mark_late" ? "MemberMarkedLate" : "PayoutExecuted");
 
     return NextResponse.json({
+      action,
       signature,
       round: snapshot.currentRound,
-      recipient,
+      target,
       event,
-      message: "The agent paid the next member in the rotation.",
+      message:
+        action === "mark_late"
+          ? "The agent marked an unpaid member late. The fee is owed against that member's own payout."
+          : "The agent paid the next member in the rotation.",
     });
   } catch (error) {
     return NextResponse.json({ message: explain(error) }, { status: 409 });
