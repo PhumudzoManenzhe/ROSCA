@@ -9,6 +9,11 @@ on:
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      upgrade:
+        description: "Replace the program already deployed on devnet with this build"
+        type: boolean
+        default: false
 
 env:
   # Both pinned, deliberately. `stable` moves: on 26 November 2026 it resolved to
@@ -167,6 +172,8 @@ jobs:
       # nothing here worth protecting.
       - name: Deploy to devnet
         if: github.ref == 'refs/heads/main'
+        env:
+          UPGRADE: ${{ github.event.inputs.upgrade || 'false' }}
         run: |
           set -euo pipefail
           PROGRAM_ID=6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk
@@ -175,6 +182,15 @@ jobs:
           solana config set --url devnet >/dev/null
 
           if solana program show "$PROGRAM_ID" --url devnet >/dev/null 2>&1; then
+            solana program show "$PROGRAM_ID" --url devnet
+            if [ "${UPGRADE:-false}" != "true" ]; then
+              # Once it is deployed, a routine push has nothing to do here. Replacing
+              # the bytes on every commit would spend the buffer rent twice per push
+              # and turn a drained faucet into a red build for reasons unrelated to
+              # the code — so an upgrade has to be asked for.
+              echo "already deployed; dispatch this workflow with upgrade=true to replace the bytes"
+              exit 0
+            fi
             mode=upgrade
             # An upgrade parks the new bytes in a buffer account first, so it needs
             # the rent twice before the old program is retired.

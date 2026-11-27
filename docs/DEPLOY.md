@@ -40,8 +40,11 @@ avm install 0.31.1 && avm use 0.31.1     # CLI 0.31.1 installs; Cargo.lock build
 > machine: current Agave publishes no Windows binary, there is no room for a WSL2 distro, and the
 > Docker image is gone. The deploy therefore happens in `.github/workflows/program.yml`, in the
 > `Deploy to devnet` step, on every push to `main`. That step restores the deployer, funds itself
-> from the devnet faucet, deploys the first time and upgrades afterwards, then prints the program
-> and its explorer link. The sequence below is the same work by hand, for anyone with a toolchain.
+> from the devnet faucet, deploys the first time, then prints the program and its explorer link.
+> After that, pushes leave the deployed program alone: replacing its bytes is an explicit act
+> (dispatch the workflow with `upgrade: true`), because an upgrade parks the new bytes in a buffer
+> account and needs the rent twice over. The sequence below is the same work by hand, for anyone
+> with a toolchain.
 
 > The wallet it uses is `keys/devnet-deployer-keypair.json`, a throwaway created for this purpose.
 > It is committed because the pipeline has to run unattended and there is nothing behind it but
