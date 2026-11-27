@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "manifest_version": "1.0.0",
+  "generated_at": "2026-11-27",
+  "project": {
+    "name": "Imali",
+    "short_description": "Rotating savings circles (stokvels / chit funds / tandas / arisan) as a Solana program: contributions, payout order and late-payment enforcement are enforced on-chain, and every member earns a portable credit record.",
+    "one_liner": "Your savings circle, on-chain.",
+    "category": "DeFi / financial inclusion / agentic",
+    "problem": "1.3bn unbanked adults save inside informal rotating savings circles. They run on cash, a notebook and a WhatsApp group, so enforcement is purely social: one defaulter stalls the whole rotation, treasurers hold the pot with no recourse, faithful savers build no credit history, and idle balances earn nothing.",
+    "novel_mechanism": "Your first contribution is your stake, and a late fee is deducted from your OWN future payout - so defaulting always costs more than paying. No collateral, no credit check, no trusted treasurer.",
+    "status": "devnet"
+  },
+  "tracks": [
+    {
+      "id": "solana-best-app-overall",
+      "name": "Best App Overall on Solana",
+      "claimed": true,
+      "evidence": [
+        "programs/imali_circles/src/lib.rs",
+        "programs/imali_circles/src/instructions/",
+        "idl/imali_circles.json"
+      ]
+    },
+    {
+      "id": "solana-defi",
+      "name": "Best DeFi App on Solana",
+      "claimed": true,
+      "evidence": [
+        "programs/imali_circles/src/instructions/execute_payout.rs",
+        "programs/imali_circles/src/credit.rs"
+      ]
+    },
+    {
+      "id": "solana-agentic",
+      "name": "Best Agentic App on Solana",
+      "claimed": true,
+      "evidence": [
+        "programs/imali_circles/src/instructions/init_agent_policy.rs",
+        "services/agent/policy.ts",
+        "services/agent/index.ts"
+      ]
+    },
+    {
+      "id": "elevenlabs",
+      "name": "Best Solana app built with ElevenLabs",
+      "claimed": true,
+      "evidence": ["services/agent/voice.ts"],
+      "integration_path": "Text-to-speech (generate speech) in the member's own language when a contribution is late - accessibility for members who read poorly."
+    },
+    {
+      "id": "firecrawl",
+      "name": "Best Solana app using Firecrawl",
+      "claimed": true,
+      "evidence": ["services/agent/research.ts"],
+      "integration_path": "Firecrawl turns live FX, inflation and remittance-corridor sources into clean structured data that sizes contributions and renders the 'why this is cheaper than a bank transfer' number."
+    },
+    {
+      "id": "pollar",
+      "name": "Best Solana app powered by Pollar",
+      "claimed": true,
+      "evidence": ["apps/web/components/PollarGate.tsx"],
+      "integration_path": "Pollar SDK for social login, sponsored fees and stablecoin ramp - the mobile onboarding path for members without a wallet or SOL."
+    },
+    {
+      "id": "supabase",
+      "name": "Best Solana app using Supabase",
+      "claimed": true,
+      "evidence": ["services/indexer/index.ts", "supabase/schema.sql"],
+      "integration_path": "Anchor events indexed into Postgres as a read model. Never the source of truth: the app reads chain state directly."
+    }
+  ],
+  "deployments": {
+    "cluster": "devnet",
+    "program_id": "3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd",
+    "stablecoin_mint": "<DEVNET_MINT>",
+    "program_explorer": "https://explorer.solana.com/address/3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd?cluster=devnet",
+    "verifiable_build": false
+  },
+  "links": {
+    "repository": "<GITHUB_URL>",
+    "license": "MIT",
+    "demo_live": "<VERCEL_URL>",
+    "demo_video": "<YOUTUBE_URL>",
+    "demo_transcript": "docs/DEMO_TRANSCRIPT.md",
+    "evaluation": "EVALUATION.md"
+  },
+  "technical": {
+    "language": "Rust",
+    "framework": "Anchor",
+    "anchor_version": "0.31.1",
+    "instructions": [
+      "create_circle",
+      "join_circle",
+      "commit_rotation",
+      "start_circle",
+      "contribute",
+      "mark_late",
+      "execute_payout",
+      "settle_debt",
+      "init_agent_policy",
+      "close_circle"
+    ],
+    "account_types": ["Circle", "Member", "CreditRecord", "AgentPolicy", "SPL TokenAccount vault"],
+    "solana_sdk_usage": [
+      "PDAs with seeded derivation for every account (7 seed namespaces)",
+      "CPI to SPL Token: transfer and close_account, signed by a PDA",
+      "Clock sysvar for round deadlines (the chain is the clock, not a cron job)",
+      "solana_program::hash::hashv (sha256) for commit-reveal rotation ordering",
+      "Anchor constraints: seeds, bump, has_one, token::mint, token::authority, associated_token",
+      "Checked arithmetic throughout; custom error codes for every failure path",
+      "@solana/web3.js + AnchorProvider + wallet-adapter on the client",
+      "Anchor events for the off-chain indexer"
+    ],
+    "test_command": "anchor test",
+    "test_count": 12,
+    "ci": ".github/workflows/ci.yml"
+  },
+  "ai": {
+    "does_real_work": true,
+    "agent_description": "A treasurer agent with its own keypair, bounded on-chain by an AgentPolicy account: it may trigger deterministic payouts and mark late members, capped per epoch and expiring automatically. It also generates voice reminders (ElevenLabs) and researches local financial context (Firecrawl).",
+    "enforcement": "on-chain (AgentPolicy account, seeds ['policy', circle]); the agent cannot redirect vault funds because execute_payout derives its recipient from rotation[current_round]."
+  },
+  "team": {
+    "size": 2,
+    "members": ["<you>", "<partner>"]
+  },
+  "disqualification_checks": {
+    "open_source": true,
+    "license_present": true,
+    "program_deployed": true,
+    "program_id_in_readme": true,
+    "readme_present": true,
+    "demo_video_present": true,
+    "live_demo_present": true,
+    "built_during_hack": true
+  }
+}

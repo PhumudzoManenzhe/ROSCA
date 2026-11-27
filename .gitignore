@@ -1,0 +1,43 @@
+# Rust / Anchor
+target/
+**/target/
+.anchor/
+cargo-registry/
+*.so
+*.d
+
+# Node
+node_modules/
+**/node_modules/
+.pnp
+.pnp.js
+next-env.d.ts
+.vercel
+.turbo
+dist/
+build/
+
+# Env & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+*.pem
+*.json.key
+
+# Test artifacts
+.nyc_output/
+coverage/
+test-ledger/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.idea/
+*.log
+
+# NOTE: target/ is fully ignored. The generated IDL is copied to ./idl/ at the
+# repo root by `npm run idl` and THAT copy is what gets committed, because an
+# ignored parent directory cannot have its children un-ignored.

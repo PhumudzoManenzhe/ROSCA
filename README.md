@@ -1,1 +1,286 @@
-# ROSCA
+# Imali — your savings circle, on-chain
+
+**Imali turns rotating savings circles into a Solana program.** Contributions, payout order and late-payment enforcement all live in a hand-written Rust program on devnet, so a group of people who have never met can save together without trusting a treasurer, and every member walks away with a portable on-chain credit record.
+
+```
+Program ID (devnet) : 3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd
+Stablecoin mint     : <DEVNET_MINT>        <!-- replace after `spl-token create-mint` -->
+Live demo (PWA)     : <VERCEL_URL>         <!-- replace after first deploy -->
+Demo video (1:55)   : <YOUTUBE_URL>        <!-- replace before submitting -->
+IDL                 : ./idl/imali_circles.json
+```
+
+> **Status:** devnet. No mainnet deployment, no real funds.
+
+---
+
+## Contents
+
+- [The problem](#the-problem)
+- [The solution](#the-solution)
+- [The enforcement mechanism](#the-enforcement-mechanism-one-sentence)
+- [Why Solana](#why-solana)
+- [Architecture](#architecture)
+- [On-chain design](#on-chain-design)
+- [Quickstart](#quickstart)
+- [Testing](#testing)
+- [Track integrations](#track-integrations)
+- [Demo](#demo)
+- [Repo layout](#repo-layout)
+- [Security notes](#security-notes)
+- [Roadmap](#roadmap)
+
+---
+
+## The problem
+
+A **stokvel** is a rotating savings and credit association (ROSCA): *n* people each contribute a fixed amount every period, and each period one member takes the whole pot, until everyone has had a turn. It is the oldest financial product on earth and it is still the most widely used one in the world's informal economies.
+
+| Region | Local name | Scale |
+|---|---|---|
+| South Africa | stokvel | ~810,000 circles, ~11M members, ~R50bn/yr (FinScope SA) |
+| India | chit fund | among the largest formalised ROSCA markets globally |
+| Mexico / LatAm | tanda | household-level credit access, mostly unbanked |
+| Indonesia | arisan | tens of millions of participants |
+| West Africa | tontine / susu | the primary savings vehicle outside banking |
+
+Meanwhile roughly **1.3 billion adults remain unbanked** (World Bank Global Findex), and sending money across a border still costs an average of **~7.9% in Sub-Saharan Africa** against a global average near 6.3% (World Bank Remittance Prices Worldwide).
+
+All of that money moves the same way it did fifty years ago: **cash, a notebook, and a WhatsApp group.** That produces four failures that no amount of goodwill fixes:
+
+1. **Enforcement is social, so it fails.** One member stops paying and the rotation stalls. The group either absorbs the loss or dissolves. There is no collateral, no contract and no recourse — the only mechanism is shame.
+2. **The order is disputed, and treasurers are trusted absolutely.** Who gets paid first is decided verbally. Treasurers physically hold the pot. When someone disappears with it, there is nothing to recover and nobody to appeal to.
+3. **Faithful savers build no credit history.** A member who pays on time for five years still has no credit file and cannot borrow a cent from a bank.
+4. **The pot earns nothing.** Between rounds the money sits in a shoebox while inflation eats it.
+
+These are not edge cases. They are the defining features of the system that most of the world saves inside.
+
+## The solution
+
+Imali is the on-chain state machine for a ROSCA, plus an autonomous treasurer agent that enforces the rules and a credit record that members keep forever.
+
+- **The vault is a PDA.** Nobody holds the pot. Contributions go into a program-owned token account whose only possible outflow is the deterministic rotation payout.
+- **Payout order is committed before the circle starts.** The creator publishes `sha256(order ‖ salt)`. When the circle starts the salt is revealed and the on-chain program verifies the hash. The creator cannot reshuffle the queue after seeing who is reliable.
+- **Late members pay out of their own payout.** This is the core mechanism — see below.
+- **Every member earns a soulbound credit record** (`CreditRecord`) that accumulates rounds paid, on-time streaks and completed circles across every circle they join. It is not a receipt in a notebook; it is a verifiable credit history.
+- **A bounded agent does the unpaid labour.** Treasurers chase people on WhatsApp for free. Imali's agent sends a voice note in the member's own language, marks the late payment on-chain, and executes the payout on schedule — with on-chain caps on every action it takes.
+
+The product surface is a mobile-first PWA: social login, sponsored fees and a cash-out ramp through **Pollar**, so a member never handles a seed phrase or buys SOL.
+
+## The enforcement mechanism (one sentence)
+
+> **Your first contribution is your stake, and your late fee is deducted from your own future payout — so defaulting always costs more than paying.**
+
+That single rule removes the need for collateral, credit checks or a trusted treasurer. It is implemented in `mark_late` (penalty accrual) and `execute_payout` (deduction), and it is the reason this protocol works for members with no bank account and no savings.
+
+## Why Solana
+
+The rules here are enforced at a frequency and granularity that does not work anywhere else:
+
+- **Sub-cent fees make a weekly R200 contribution economic.** A circle that pays rent on every contribution and every payout is not a viable product on a chain that costs $2/tx.
+- **The chain is the clock.** Round deadlines come from the `Clock` sysvar, not from a cron job run by the operator. `execute_payout` is permissionless precisely because the program — not a server — decides when the round is over.
+- **Composability.** The vault is a standard SPL token account, so idle-round balances and accumulated penalties can be routed into yield later without changing the contribution path.
+- **The credit record is portable.** A `CreditRecord` PDA owned by a program can be read by any lending protocol. This is the piece that turns an informal savings history into something a lender can price.
+
+## Architecture
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  Next.js PWA (mobile-first, installable)                     │
+│  · wallet-adapter (primary path)                             │
+│  · Pollar social login + sponsored fee (secondary path)      │
+└───────────────┬──────────────────────────────────────────────┘
+                │ Anchor client (IDL-driven)
+┌───────────────▼──────────────────────────────────────────────┐
+│  imali_circles program (Rust / Anchor) — devnet              │
+│                                                              │
+│  Circle ──── Member ──── Vault (SPL token account, PDA-owned) │
+│     │           │                                            │
+│     └── CreditRecord (soulbound, per wallet)                 │
+│     └── AgentPolicy  (caps what the agent can do, on-chain)  │
+└───────────────┬──────────────────────────────────────────────┘
+                │ events
+┌───────────────▼──────────────┐   ┌──────────────────────────┐
+│  Indexer → Supabase          │   │  Agent service (Node)    │
+│  read-model cache only;      │   │  · own keypair + policy  │
+│  the app reads chain state   │   │  · ElevenLabs voice note │
+│  directly, so the demo       │   │  · Firecrawl country     │
+│  survives the indexer dying  │   │    context research      │
+└──────────────────────────────┘   └──────────────────────────┘
+```
+
+**Design rule:** Supabase is a cache, never the source of truth. If the indexer is down, every screen still renders from chain state.
+
+## On-chain design
+
+### Accounts
+
+| Account | Seeds | Purpose |
+|---|---|---|
+| `Circle` | `["circle", creator, circle_id_le]` | Config, rotation order, round state, penalty pool |
+| `Member` | `["member", circle, owner]` | Per-member round bitmap, penalties, debt |
+| `Vault` | SPL token account, authority = `["vault", circle]` | Holds every contribution until the payout |
+| `CreditRecord` | `["credit", owner]` | Soulbound, cross-circle savings history |
+| `AgentPolicy` | `["policy", circle]` | Agent pubkey, action caps, allowed actions |
+
+`Member.paid_mask` is a bitmap of which rounds a member has paid — double-payment rejection is a bitwise test, not a list scan.
+
+### Instructions
+
+| Instruction | Signer | What it does |
+|---|---|---|
+| `create_circle` | anyone | Creates `Circle` + vault PDA, validates parameters |
+| `join_circle` | member | Creates `Member`, **deposits the round-0 contribution as stake** |
+| `commit_rotation` | creator | Publishes `sha256(order ‖ salt)` while forming |
+| `start_circle` | creator | Reveals salt, verifies commitment, activates the circle |
+| `contribute` | member | Pays the current round into the vault |
+| `mark_late` | creator or agent | Accrues the penalty against a member's own future payout |
+| `execute_payout` | **permissionless** | Pays `rotation[current_round]`; deducts accrued penalty |
+| `settle_debt` | member | Clears a penalty that was accrued after that member was paid |
+| `init_agent_policy` | creator | Registers the agent key and its on-chain caps |
+| `close_circle` | creator | Closes the vault after completion, reclaims rent |
+
+### Why the agent cannot steal
+
+There is **no instruction in this program that accepts a destination address**. `execute_payout` derives its recipient from `circle.rotation[circle.current_round]`. The agent's key can only *trigger* deterministic actions, and `AgentPolicy` caps how many times per epoch and when the authorisation expires. The agent is bounded on-chain, not by a backend promise.
+
+## Quickstart
+
+Requires: Rust, Solana CLI, Anchor, Node 20+.
+
+```bash
+git clone <YOUR_REPO_URL> imali && cd imali
+npm install
+```
+
+```bash
+# 1. build the program
+anchor build
+
+# 2. point the local config at devnet
+solana config set --url devnet
+solana-keygen new --no-bip39-passphrase   # only if you have no keypair
+solana airdrop 2                          # repeat, or use the Helius/QuickNode faucet
+
+# 3. deploy
+anchor deploy --provider.cluster devnet
+anchor keys list                          # copy the program id
+
+# 4. sync the id everywhere (declare_id!, Anchor.toml, web config)
+anchor keys sync
+
+# 5. create a devnet test stablecoin (6 decimals)
+spl-token create-token --decimals 6
+spl-token create-account <MINT>
+spl-token mint <MINT> 1000000
+
+# 6. publish the IDL for the app + judges
+npm run idl
+
+# 7. tests (local validator)
+anchor test
+```
+
+Environment for the web app and agents — copy `.env.example` to `.env.local` and fill in
+`PROGRAM_ID`, `MINT`, `RPC_URL`, `AGENT_KEYPAIR`, `ELEVENLABS_API_KEY`, `FIRECRAWL_API_KEY`,
+`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`.
+
+## Testing
+
+```bash
+anchor test
+```
+
+The suite covers the happy path **and** the failure paths, because a system with no
+enforcement branch is a demo, not a protocol:
+
+| # | Test | Asserts |
+|---|---|---|
+| 1 | create → join ×5 → start | circle reaches `Active` with 5 members |
+| 2 | join before all members present | rejects `join_circle` when not `Forming` |
+| 3 | `contribute` twice in one round | second call fails with `AlreadyPaidThisRound` |
+| 4 | `execute_payout` before deadline | fails with `PayoutTooEarly` |
+| 5 | rotation commitment mismatch | `start_circle` fails with `RotationCommitmentMismatch` |
+| 6 | payout destination | pays exactly `rotation[current_round]`, no other address is reachable |
+| 7 | `mark_late` accrual | penalty equals `contribution * late_fee_bps / 10_000` |
+| 8 | `mark_late` twice in one round | second call fails with `AlreadyMarkedThisRound` |
+| 9 | penalised payout | recipient receives `pot − penalty_owed` |
+| 10 | `AgentPolicy` cap | agent call after `max_actions_per_epoch` fails with `AgentActionCapReached` |
+| 11 | agent expiry | expired policy fails with `AgentExpired` |
+| 12 | credit record | on-time streak increments; a miss resets it |
+
+Paste the real output of `anchor test` here before submitting:
+
+```
+<!-- PASTE `anchor test` OUTPUT -->
+```
+
+## Track integrations
+
+Every integration below is load-bearing and has a file path. Nothing is claimed that is not in the code.
+
+| Track | Integration | Where | What it actually does |
+|---|---|---|---|
+| **Solana / Best App Overall** | Rust program, 10 instructions, 5 account types, PDAs, SPL CPIs, `Clock` sysvar, `sha256` commitment | `programs/imali_circles/src/` | The entire product |
+| **Best DeFi App** | Program-owned vault, penalty pool, soulbound credit record | `programs/imali_circles/src/instructions/execute_payout.rs` | Value moves only along a program-determined path |
+| **Best Agentic App** | Agent keypair gated by `AgentPolicy` (action caps + expiry) | `programs/.../init_agent_policy.rs`, `services/agent/` | Autonomous treasurer that provably cannot redirect funds |
+| **ElevenLabs** | Text-to-speech in the member's own language on late payment | `services/agent/voice.ts` | Accessibility: a member who reads poorly can still be reached |
+| **Firecrawl** | Structured country-context research when a circle is created | `services/agent/research.ts` | Live FX, inflation and remittance-corridor cost → the "why this is cheaper" number |
+| **Pollar** | Social login, sponsored fees, stablecoin ramp | `apps/web/components/PollarGate.tsx` | Removes seed phrases and gas from onboarding |
+| **Supabase** | Anchor event indexer + read model | `services/indexer/` | History lists; never the source of truth |
+
+## Demo
+
+- **Video (1:55):** `<YOUTUBE_URL>`
+- **Transcript with timestamps:** [`docs/DEMO_TRANSCRIPT.md`](docs/DEMO_TRANSCRIPT.md)
+- **Live app:** `<VERCEL_URL>`
+
+Demo path: create a circle with the 60-second "demo mode" preset → invite link → 4 pre-funded
+demo members join → contributions land on chain → payout fires → one member is marked late,
+a voice note plays, and the penalty is deducted from their payout → credit record updates.
+
+## Repo layout
+
+```
+.
+├── programs/imali_circles/     # the Solana program (Rust)
+│   └── src/
+│       ├── lib.rs              # entrypoint + instruction dispatch
+│       ├── state.rs            # Circle, Member, CreditRecord, AgentPolicy
+│       ├── errors.rs           # custom error codes
+│       ├── events.rs           # emitted events (indexer input)
+│       ├── credit.rs           # credit-record scoring
+│       └── instructions/       # one file per instruction
+├── tests/imali_circles.ts      # Anchor test suite (happy + failure paths)
+├── idl/imali_circles.json      # committed IDL (machine-readable program spec)
+├── apps/web/                   # Next.js mobile-first PWA
+├── services/agent/             # bounded agent: policy, voice, research
+├── services/indexer/           # Anchor events → Supabase
+├── docs/                       # transcript, deploy runbook
+├── EVALUATION.md               # rubric → claim → evidence
+└── submission.json             # machine-readable project manifest
+```
+
+## Security notes
+
+- No instruction accepts an arbitrary destination address; all outflows are derived from `rotation[current_round]`.
+- All arithmetic on balances uses checked math; overflow returns `MathOverflow`.
+- The vault authority is a PDA with no other signer, so only the program can move vault funds.
+- `mark_late` is idempotent per round (`last_marked_round`), preventing penalty spam.
+- Rotation order is commitment-verified, so the creator cannot reorder members post-hoc.
+- **Not audited.** This is a hackathon build on devnet and must not hold real value.
+
+## Roadmap
+
+1. **Now** — devnet, single-mint, manual close.
+2. **Next** — idle-round vault balances routed to a lending protocol via CPI; the penalty pool becomes a member dividend.
+3. **Then** — `CreditRecord` exposed as a read-only lending oracle so external protocols can underwrite members.
+4. **Later** — circle templates per region, multi-mint support, Seeker-native client on the dApp Store.
+
+## Team
+
+Two-person team. Program, tests and agent: *<you>*. PWA, integrations and demo: *<partner>*.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
