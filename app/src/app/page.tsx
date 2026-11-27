@@ -11,7 +11,7 @@ const EVIDENCE: { claim: string; where: string; href: string }[] = [
   {
     claim: "Ten instructions, hand-written in Rust. No escrow service, no backend authority.",
     where: "lib.rs",
-    href: "https://github.com/PhumudzoManenzhe/ROSCA/blob/main/programs/imali_circles/src/lib.rs",
+    href: `${BLOCK}/lib.rs`,
   },
   {
     claim: "The payout destination is derived from state, never passed in.",
@@ -29,14 +29,14 @@ const EVIDENCE: { claim: string; where: string; href: string }[] = [
     href: `${BLOCK}/state.rs`,
   },
   {
-    claim: "Seventeen tests, one for every failure path the security depends on.",
+    claim: "Seventeen tests, covering the happy path and every failure branch the security depends on.",
     where: "tests/imali_circles.ts",
-    href: "https://github.com/PhumudzoManenzhe/ROSCA/blob/main/tests/imali_circles.ts",
+    href: `${REPO_URL}/blob/main/tests/imali_circles.ts`,
   },
   {
     claim: "Account layouts are asserted byte-for-byte against the committed IDL.",
     where: "synth-idl.mjs",
-    href: "https://github.com/PhumudzoManenzhe/ROSCA/blob/main/scripts/synth-idl.mjs",
+    href: `${REPO_URL}/blob/main/scripts/synth-idl.mjs`,
   },
 ];
 
@@ -44,10 +44,8 @@ const TRACKS = [
   ["Best app overall", "A complete product, not a swap screen."],
   ["Best DeFi", "Savings credit, no collateral, no liquidations."],
   ["Best agentic app", "An agent that can act but cannot choose the payee."],
-  ["Pollar", "Shared stablecoin balance, on-chain membership."],
   ["ElevenLabs", "Spoken terms for members who cannot read the ledger."],
   ["Firecrawl", "Local inflation and remittance costs inform the terms."],
-  ["Supabase", "Optional read model — never the source of truth."],
 ];
 
 export default async function Home() {
@@ -219,6 +217,12 @@ let payout = distributable.saturating_sub(penalty_due);`}
             </div>
           ))}
         </div>
+        <p className="mt-4 max-w-2xl font-mono text-[0.65rem] leading-relaxed text-muted">
+          Pollar and Supabase were considered and dropped rather than faked. Onboarding connects an injected wallet
+          directly, so there is no passkey flow to point at, and the console reads accounts straight from the cluster,
+          so there is no read model to hand an indexer. Claiming either without the code would be the one thing this
+          page argues against.
+        </p>
       </section>
     </Chrome>
   );
