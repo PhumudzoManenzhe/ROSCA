@@ -202,33 +202,73 @@ nothing.
 
 ## Testing
 
+Two layers, because they fail differently.
+
+### The mechanism, with no validator
+
+```bash
+cargo test -p imali_circles --lib
+```
+
+Twelve tests that need only `rustc` — no validator, no SBF toolchain, no network —
+finishing in under a millisecond. They cover the arithmetic where a bug is silent
+rather than loud: an account sized four bytes short, a fee rounded the wrong way,
+a payout landing on the member after the one the round names. This is the layer CI
+gates on, and the output below is a real run:
+
+```text
+running 13 tests
+test credit::tests::a_circle_completed_is_worth_a_hundred ... ok
+test credit::tests::a_miss_costs_more_than_an_on_time_round_earns ... ok
+test credit::tests::a_wallet_with_no_history_scores_zero ... ok
+test credit::tests::an_on_time_round_is_worth_the_streak_plus_the_round ... ok
+test credit::tests::the_score_is_clamped_at_both_ends ... ok
+test instructions::start_circle::tests::reordering_the_queue_changes_the_commitment ... ok
+test instructions::start_circle::tests::the_digest_is_sha256_over_the_keys_then_the_salt ... ok
+test state::tests::account_sizes_are_what_anchor_actually_writes ... ok
+test state::tests::an_agent_is_bounded_by_its_policy ... ok
+test state::tests::the_late_fee_is_a_basis_point_share_rounded_down ... ok
+test state::tests::the_paid_mask_answers_for_every_round_exactly_once ... ok
+test state::tests::the_recipient_is_whoever_the_round_points_at_and_nobody_after ... ok
+test test_id ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```
+
+The thirteenth is Anchor's own `test_id`, which checks the declared program id.
+
+### The whole lifecycle, against a validator
+
 ```bash
 anchor test
 ```
 
-The suite covers the happy path **and** the failure paths, because a system with no
-enforcement branch is a demo, not a protocol:
+`tests/imali_circles.ts`, fifteen cases. This layer starts a validator, deploys the
+program and drives real transactions through it, so it is the one that exercises
+the CPI into SPL Token, the PDA signatures and the `Clock` deadlines against the
+actual runtime rather than against my reading of it:
 
-| # | Test | Asserts |
-|---|---|---|
-| 1 | create → join ×5 → start | circle reaches `Active` with 5 members |
-| 2 | join before all members present | rejects `join_circle` when not `Forming` |
-| 3 | `contribute` twice in one round | second call fails with `AlreadyPaidThisRound` |
-| 4 | `execute_payout` before deadline | fails with `PayoutTooEarly` |
-| 5 | rotation commitment mismatch | `start_circle` fails with `RotationCommitmentMismatch` |
-| 6 | payout destination | pays exactly `rotation[current_round]`, no other address is reachable |
-| 7 | `mark_late` accrual | penalty equals `contribution * late_fee_bps / 10_000` |
-| 8 | `mark_late` twice in one round | second call fails with `AlreadyMarkedThisRound` |
-| 9 | penalised payout | recipient receives `pot − penalty_owed` |
-| 10 | `AgentPolicy` cap | agent call after `max_actions_per_epoch` fails with `AgentActionCapReached` |
-| 11 | agent expiry | expired policy fails with `AgentExpired` |
-| 12 | credit record | on-time streak increments; a miss resets it |
+| # | Case |
+|---|---|
+| 1 | creates a circle with a program-owned vault |
+| 2 | rejects a period below the floor and a late fee above the cap |
+| 3 | stakes the round-0 contribution at join |
+| 4 | rejects joining a circle that has already started |
+| 5 | rejects a rotation reveal that does not match the commitment |
+| 6 | rejects starting without a commitment |
+| 7 | starts with the revealed order and opens the round clock |
+| 8 | rejects a second contribution for the same round |
+| 9 | rejects a payout before the round deadline |
+| 10 | rejects a payout to anyone but `rotation[current_round]` |
+| 11 | pays the rotation in order, permissionlessly, with no destination argument |
+| 12 | rejects a second payout to the same member |
+| 13 | accrues a late fee and refuses to mark the same round twice |
+| 14 | deducts the accrued penalty from the defaulter's own payout |
+| 15 | registers an agent policy and enforces the per-epoch action cap |
 
-Paste the real output of `anchor test` here before submitting:
-
-```
-<!-- PASTE `anchor test` OUTPUT -->
-```
+This suite needs a Solana validator and the Anchor CLI, so its output is not
+reproduced here: it has not been run in the development environment yet. The
+command above produces it, and CI runs it on every push.
 
 ## Track integrations
 

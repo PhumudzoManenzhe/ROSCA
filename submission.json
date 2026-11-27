@@ -126,7 +126,12 @@
       "wallet": "injected provider (window.phantom?.solana ?? window.solana), ~30 lines, no adapter package"
     },
     "test_command": "anchor test",
-    "test_count": 17,
+    "test_count": 15,
+    "unit_test_command": "cargo test -p imali_circles --lib",
+    "unit_test_count": 12,
+    "unit_tests_passing": true,
+    "anchor_test_passing": false,
+    "test_note": "Two layers. The 12 unit tests need only rustc - no validator, no SBF toolchain - and CI executes them on every push; they pass on rustc 1.100.0 (13 reported, the extra being Anchor's own test_id). The 15 cases in tests/imali_circles.ts are what `anchor test` drives against a validator; they have not been executed, so this manifest does not claim they pass.",
     "ci": ".github/workflows/program.yml"
   },
   "ai": {
@@ -151,6 +156,7 @@
     "built_during_hack": true
   },
   "pre_submit_blockers": [
+    "run `anchor test` with a validator and replace the honest note in README's Testing section with its real output",
     "anchor deploy --provider.cluster devnet, then `anchor keys sync` if the program id changes",
     "npm run seed against the deployed program to produce a live circle, and set NEXT_PUBLIC_DEMO_CIRCLE",
     "deploy app/ and record the URL in links.demo_live",
