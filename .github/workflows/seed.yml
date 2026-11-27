@@ -1,0 +1,81 @@
+name: seed
+
+# Creates the live demo circle on devnet, then publishes the addresses and the
+# member keypairs.
+#
+# Deliberately separate from `program`: the seed needs node and the committed IDL,
+# not the SBF toolchain, so it takes about two minutes instead of twelve and cannot
+# be blocked by a rustc or lockfile problem. It also must not run on every push --
+# creating the circle twice fails, because the account already exists.
+
+on:
+  workflow_dispatch:
+    inputs:
+      circle_id:
+        description: "Circle id (a PDA seed). Bump it to seed a second, independent circle."
+        required: false
+        default: "0"
+
+# Two runs at once would race for the same PDA; queue them instead of failing.
+concurrency:
+  group: seed
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # No lockfile-based install here on purpose: this mirrors the `program`
+      # workflow, which installs the same way, so the two cannot disagree about
+      # which client version seeds the accounts.
+      - name: Install the client dependencies
+        run: npm install --no-audit --no-fund
+
+      # The same throwaway wallet that deployed the program. It pays every rent
+      # deposit and funds the three member wallets; it needs about 0.1 SOL left
+      # over from the deployment.
+      - name: Restore the deployer wallet
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/solana"
+          cp keys/devnet-deployer-keypair.json "$HOME/.config/solana/id.json"
+
+      # pipefail matters: without it the exit status is tee's, and a failed seed
+      # would report success with an error written into the log.
+      - name: Seed a circle on devnet
+        env:
+          RPC_URL: https://api.devnet.solana.com
+          DEMO_CIRCLE_ID: ${{ inputs.circle_id }}
+        run: |
+          set -euo pipefail
+          npm run seed | tee seed.log
+
+      - name: Put the addresses where they can be read
+        if: always()
+        run: |
+          {
+            echo "### Demo circle ${{ inputs.circle_id }}"
+            echo '```'
+            grep -E '^(Cluster|Payer|Balance|Mint|Circle|Members|Staked|Agent)[[:space:]]' seed.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The keypairs are what let a person sign as a member in Phantom for the
+      # demo. They live in a git-ignored directory and travel as an artifact, not
+      # as a commit.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-circle-${{ inputs.circle_id }}
+          path: |
+            seed.log
+            .demo/
+          if-no-files-found: warn

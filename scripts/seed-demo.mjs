@@ -71,6 +71,11 @@ const LATE_FEE_BPS = 500;
 /** Enough for member rent (Member + CreditRecord + ATA) plus a few fees. */
 const MEMBER_SOL = 0.02;
 
+/** The agent's leash: a few actions an hour, expiring in a week. */
+const AGENT_MAX_ACTIONS = 4;
+const AGENT_EPOCH_SECS = 3_600;
+const AGENT_TTL_SECS = 7 * 24 * 3_600;
+
 const CIRCLE_NAME = process.env.DEMO_NAME?.slice(0, 32) ?? "Imali demo";
 const CIRCLE_ID = Number(process.env.DEMO_CIRCLE_ID ?? 0);
 
@@ -263,8 +268,17 @@ async function main() {
   console.log(`Circle    ${circle.toBase58()}`);
 
   if (agent) {
+    // `i64` arguments go through borsh's BNLayout, which calls `.toTwos()` on the
+    // value — a plain number throws `src.toTwos is not a function` before the
+    // transaction is even built. Every i64 here has to be a BN.
     await program.methods
-      .initAgentPolicy(4, 3_600, 7 * 24 * 3_600, true, true)
+      .initAgentPolicy(
+        AGENT_MAX_ACTIONS,
+        new BN(AGENT_EPOCH_SECS),
+        new BN(AGENT_TTL_SECS),
+        true,
+        true
+      )
       .accounts({
         creator: payer.publicKey,
         circle,
@@ -273,7 +287,7 @@ async function main() {
         systemProgram: SystemProgram.programId,
       })
       .rpc();
-    console.log(`Agent     ${agent.publicKey.toBase58()} (4 actions/hour, 7-day expiry)`);
+    console.log(`Agent     ${agent.publicKey.toBase58()} (${AGENT_MAX_ACTIONS} actions/hour, 7-day expiry)`);
   } else {
     console.log("Agent     none — set AGENT_KEYPAIR to register an on-chain policy");
   }

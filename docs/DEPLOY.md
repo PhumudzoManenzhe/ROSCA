@@ -112,32 +112,45 @@ Grep to prove consistency before submitting:
 grep -r "6fQ3yHqhf" . --exclude-dir=node_modules --exclude-dir=target
 ```
 
-### Devnet test stablecoin
+### Seed the demo circle
 
-Do not hunt for a devnet USDC faucet. Mint your own — it costs seconds and removes a failure mode
-from your demo:
+The web app has no database, so "demo data" means real accounts. `npm run seed` creates the mint,
+three member wallets, the circle, the three joins that fund round 0, the agent policy, and the
+commit-reveal that starts the clock — then reads the result back off the chain and prints it.
 
-```bash
-spl-token create-token --decimals 6          # -> <MINT>
-spl-token create-account <MINT>
-spl-token mint <MINT> 1000000
+Run it from CI rather than a laptop, because a laptop on this project cannot reach devnet:
+
+```text
+Actions -> seed -> Run workflow          # ~2 minutes, no SBF toolchain involved
 ```
 
-Put `<MINT>` into `.env.local` and the README.
+That workflow is `.github/workflows/seed.yml`, separate from `program` on purpose: seeding needs
+node and the committed IDL, not rustc, so a lockfile problem cannot block it, and it is
+`workflow_dispatch` only because creating the same circle twice fails on an existing account.
+Pass a different `circle_id` to seed a second, independent circle.
 
-### Fund the demo wallets
+The run leaves a `demo-circle-<id>` artifact containing `seed.log` and the member keypairs. Those
+keypairs are the only secrets here — they can sign joins and contributions — so they travel as an
+artifact into an ignored directory, never as a commit. Import one into Phantom to sign as a member
+during the demo.
+
+Then point the app at the circle it printed:
 
 ```bash
-# one treasury wallet, funded once from Helius/QuickNode
-solana transfer <DEMO_WALLET_i> 0.15 --allow-uncontrolled-risky-fund-transfers
+NEXT_PUBLIC_DEMO_CIRCLE=<Circle from the run>   # in app/.env.local, or the Vercel env
 ```
 
-Six wallets at ~0.15 SOL covers transaction fees and ATA rent for a full demo. Pre-create the
-associated token accounts once so nothing fails live:
+By hand, the same script is `npm run seed`; `RPC_URL` and `DEMO_CIRCLE_ID` override the defaults.
+
+### Fund the demo wallets (only if seeding by hand)
+
+The seeder funds its own member wallets from the payer. A manual demo with different wallets needs
+the same treatment — about 0.02 SOL each, plus token accounts:
 
 ```bash
+solana transfer <DEMO_WALLET_i> 0.02 --allow-uncontrolled-risky-fund-transfers
 spl-token create-account <MINT> --owner <DEMO_WALLET_i>
-spl-token mint <MINT> 500 --recipient <DEMO_WALLET_i>
+spl-token mint <MINT> 200 --recipient <DEMO_WALLET_i>
 ```
 
 ### Publish the IDL

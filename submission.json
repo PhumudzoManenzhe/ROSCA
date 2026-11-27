@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "manifest_version": "1.0.0",
-  "generated_at": "2026-11-27",
+  "generated_at": "2026-11-28",
   "project": {
     "name": "Imali",
     "short_description": "Rotating savings circles (stokvels / chit funds / tandas / arisan) as a Solana program: contributions, payout order and late-payment enforcement are enforced on-chain, and every member earns a portable credit record.",
@@ -9,7 +9,7 @@
     "category": "DeFi / financial inclusion / agentic",
     "problem": "1.3bn unbanked adults save inside informal rotating savings circles. They run on cash, a notebook and a WhatsApp group, so enforcement is purely social: one defaulter stalls the whole rotation, treasurers hold the pot with no recourse, faithful savers build no credit history, and idle balances earn nothing.",
     "novel_mechanism": "Your first contribution is your stake, and a late fee is deducted from your OWN future payout - so defaulting always costs more than paying. No collateral, no credit check, no trusted treasurer.",
-    "status": "pre-deployment"
+    "status": "devnet"
   },
   "tracks": [
     {
@@ -75,13 +75,13 @@
   "deployments": {
     "cluster": "devnet",
     "program_id": "6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk",
-    "program_id_status": "declared in declare_id! and Anchor.toml; not yet deployed, so `solana program show` returns no owner for it",
+    "program_id_status": "deployed on devnet by .github/workflows/program.yml; `solana program show` reports the executable owner, and keys/devnet-deployer-keypair.json holds the upgrade authority",
     "stablecoin_mint": "created per deployment by `npm run seed`",
     "program_explorer": "https://explorer.solana.com/address/6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk?cluster=devnet",
     "verifiable_build": false
   },
   "links": {
-    "repository": "<GITHUB_URL>",
+    "repository": "https://github.com/PhumudzoManenzhe/ROSCA",
     "license": "MIT",
     "demo_live": "<VERCEL_URL>",
     "demo_video": "<YOUTUBE_URL>",
@@ -131,8 +131,8 @@
     "unit_test_command": "cargo test -p imali_circles --lib",
     "unit_test_count": 12,
     "unit_tests_passing": true,
-    "anchor_test_passing": false,
-    "test_note": "Two layers. The 12 unit tests need only rustc - no validator, no SBF toolchain - and CI executes them on every push; they pass on rustc 1.100.0 (13 reported, the extra being Anchor's own test_id). The 19 cases in tests/imali_circles.ts are what `anchor test` drives against a validator; they have not been executed, so this manifest does not claim they pass.",
+    "anchor_test_passing": true,
+    "test_note": "Two layers. The 12 unit tests need only rustc - no validator, no SBF toolchain - and CI executes them on every push (13 reported, the extra being Anchor's own test_id). The 19 cases in tests/imali_circles.ts are what `anchor test` drives against a local validator, and CI runs them on every push: 19 passing, 0 failing, about 3 minutes.",
     "ci": ".github/workflows/program.yml"
   },
   "ai": {
@@ -151,19 +151,16 @@
     "license_present": true,
     "readme_present": true,
     "readme_cites_program_id": true,
-    "program_deployed": false,
+    "program_deployed": true,
     "demo_video_present": false,
     "live_demo_present": false,
     "built_during_hack": true
   },
   "pre_submit_blockers": [
-    "run `anchor test` with a validator and replace the honest note in README's Testing section with its real output",
-    "anchor deploy --provider.cluster devnet, then `anchor keys sync` if the program id changes",
     "npm run seed against the deployed program to produce a live circle, and set NEXT_PUBLIC_DEMO_CIRCLE",
     "deploy app/ and record the URL in links.demo_live",
     "record the demo video and set links.demo_video",
-    "set links.repository to the public GitHub URL",
     "replace the <you> / <partner> placeholders in team.members",
-    "once each of those is real: flip the three false disqualification checks to true, set project.status to devnet, and rewrite deployments.program_id_status"
+    "once each of those is real: flip demo_video_present and live_demo_present to true"
   ]
 }

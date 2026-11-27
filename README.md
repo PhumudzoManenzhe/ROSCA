@@ -3,18 +3,21 @@
 **Imali turns rotating savings circles into a Solana program.** Contributions, payout order and late-payment enforcement all live in a hand-written Rust program, so a group of people who have never met can save together without trusting a treasurer, and every member walks away with a portable on-chain credit record.
 
 ```
-Program ID          : 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk   (declared; see Status)
+Program ID          : 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk   (deployed on devnet)
 Stablecoin mint     : created per deployment by `npm run seed`
 Live demo (web)     : <VERCEL_URL>         <!-- replace after first deploy -->
 Demo video          : <YOUTUBE_URL>        <!-- replace before submitting -->
 IDL                 : ./idl/imali_circles.json
 ```
 
-> **Status:** pre-deployment. The program builds, and its mechanism is covered by twelve unit
-> tests that need no validator, but nothing is on a cluster yet: `solana program show
-> 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk --url devnet` will not find an owner, and the
-> nineteen-case integration suite has not been run. `submission.json` carries the flags that
-> describe this, and they are the single source of truth — not this paragraph.
+> **Status:** on devnet. The program is live at
+> [6fQ3y…KfYWk](https://explorer.solana.com/address/6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk?cluster=devnet),
+> built and deployed by `.github/workflows/program.yml` on pushes to `main`. The nineteen-case
+> integration suite runs against a local validator on that same run (19 passing, 0 failing); the
+> twelve unit tests need only rustc, and the thirteenth reported is Anchor's own `test_id`. Still
+> missing, and claimed nowhere: the seeded demo circle the web app reads, the live demo URL and the
+> video. `submission.json` carries the flags that describe this, and they are the single source of
+> truth — not this paragraph.
 
 ---
 
