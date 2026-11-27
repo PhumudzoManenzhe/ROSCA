@@ -19,6 +19,7 @@
       "evidence": [
         "programs/imali_circles/src/lib.rs",
         "programs/imali_circles/src/instructions/",
+        "app/src/components/Console.tsx",
         "idl/imali_circles.json"
       ]
     },
@@ -28,7 +29,8 @@
       "claimed": true,
       "evidence": [
         "programs/imali_circles/src/instructions/execute_payout.rs",
-        "programs/imali_circles/src/credit.rs"
+        "programs/imali_circles/src/credit.rs",
+        "programs/imali_circles/src/state.rs"
       ]
     },
     {
@@ -37,43 +39,43 @@
       "claimed": true,
       "evidence": [
         "programs/imali_circles/src/instructions/init_agent_policy.rs",
-        "services/agent/policy.ts",
-        "services/agent/index.ts"
+        "app/src/app/api/agent/route.ts",
+        "app/src/lib/server/accounts.ts"
       ]
     },
     {
       "id": "elevenlabs",
       "name": "Best Solana app built with ElevenLabs",
       "claimed": true,
-      "evidence": ["services/agent/voice.ts"],
-      "integration_path": "Text-to-speech (generate speech) in the member's own language when a contribution is late - accessibility for members who read poorly."
+      "evidence": ["app/src/app/api/voice/route.ts"],
+      "integration_path": "Multilingual text-to-speech reads the circle's terms and a late-payment notice aloud (eleven_multilingual_v2), for members who read poorly. Without an API key the route answers 501 and the client falls back to the device voice, so the feature never dead-ends."
     },
     {
       "id": "firecrawl",
       "name": "Best Solana app using Firecrawl",
       "claimed": true,
-      "evidence": ["services/agent/research.ts"],
-      "integration_path": "Firecrawl turns live FX, inflation and remittance-corridor sources into clean structured data that sizes contributions and renders the 'why this is cheaper than a bank transfer' number."
+      "evidence": ["app/src/app/api/brief/route.ts", "app/src/lib/context.ts"],
+      "integration_path": "Firecrawl search turns live inflation, remittance-cost and local ROSCA sources into a bounded structured brief that sizes the contribution. Seven committed briefs serve as the offline fallback, labelled 'cached'."
     },
     {
       "id": "pollar",
       "name": "Best Solana app powered by Pollar",
-      "claimed": true,
-      "evidence": ["apps/web/components/PollarGate.tsx"],
-      "integration_path": "Pollar SDK for social login, sponsored fees and stablecoin ramp - the mobile onboarding path for members without a wallet or SOL."
+      "claimed": false,
+      "evidence": [],
+      "not_claimed_reason": "Not integrated. Onboarding connects an injected wallet directly, so there is no Pollar passkey or sponsored-fee path in the code. Entering this track would mean asserting an integration that does not exist."
     },
     {
       "id": "supabase",
       "name": "Best Solana app using Supabase",
-      "claimed": true,
-      "evidence": ["services/indexer/index.ts", "supabase/schema.sql"],
-      "integration_path": "Anchor events indexed into Postgres as a read model. Never the source of truth: the app reads chain state directly."
+      "claimed": false,
+      "evidence": [],
+      "not_claimed_reason": "Not integrated, by design. The console decodes Circle/Member/CreditRecord accounts and Anchor events directly from the cluster; there is no read model, and adding one would introduce a trusted copy of state the program already owns."
     }
   ],
   "deployments": {
     "cluster": "devnet",
     "program_id": "3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd",
-    "stablecoin_mint": "<DEVNET_MINT>",
+    "stablecoin_mint": "created per deployment by `npm run seed`",
     "program_explorer": "https://explorer.solana.com/address/3aFMxPUNZbC4HoZNrMWYJoae3VSxaYtKHGMew6VyZmvd?cluster=devnet",
     "verifiable_build": false
   },
@@ -102,37 +104,58 @@
       "close_circle"
     ],
     "account_types": ["Circle", "Member", "CreditRecord", "AgentPolicy", "SPL TokenAccount vault"],
+    "account_sizes_bytes": {
+      "Circle": 573,
+      "Member": 105,
+      "CreditRecord": 91,
+      "AgentPolicy": 103
+    },
     "solana_sdk_usage": [
-      "PDAs with seeded derivation for every account (7 seed namespaces)",
+      "PDAs with seeded derivation for every account (5 seed namespaces: circle, member, credit, policy, vault)",
       "CPI to SPL Token: transfer and close_account, signed by a PDA",
       "Clock sysvar for round deadlines (the chain is the clock, not a cron job)",
       "solana_program::hash::hashv (sha256) for commit-reveal rotation ordering",
       "Anchor constraints: seeds, bump, has_one, token::mint, token::authority, associated_token",
-      "Checked arithmetic throughout; custom error codes for every failure path",
-      "@solana/web3.js + AnchorProvider + wallet-adapter on the client",
-      "Anchor events for the off-chain indexer"
+      "Checked arithmetic throughout; 30 custom error codes, one per failure path",
+      "Anchor events decoded client-side as the circle's history feed"
     ],
+    "frontend": {
+      "stack": "Next.js 15 (App Router) + React 19 + Tailwind CSS v4",
+      "account_reading": "BorshCoder over the committed IDL; no provider, no wallet, no indexer",
+      "instruction_building": "server-side only - the browser receives a base64 unsigned transaction and never assembles an instruction",
+      "wallet": "injected provider (window.phantom?.solana ?? window.solana), ~30 lines, no adapter package"
+    },
     "test_command": "anchor test",
-    "test_count": 12,
-    "ci": ".github/workflows/ci.yml"
+    "test_count": 17,
+    "ci": ".github/workflows/program.yml"
   },
   "ai": {
     "does_real_work": true,
-    "agent_description": "A treasurer agent with its own keypair, bounded on-chain by an AgentPolicy account: it may trigger deterministic payouts and mark late members, capped per epoch and expiring automatically. It also generates voice reminders (ElevenLabs) and researches local financial context (Firecrawl).",
-    "enforcement": "on-chain (AgentPolicy account, seeds ['policy', circle]); the agent cannot redirect vault funds because execute_payout derives its recipient from rotation[current_round]."
+    "agent_description": "A treasurer agent with its own keypair, bounded on-chain by an AgentPolicy account: it may trigger deterministic payouts and mark late members, capped per epoch and expiring automatically. The agent server in app/src/app/api/agent/route.ts signs execute_payout, which takes no destination argument, so the agent can act but cannot choose who it pays.",
+    "enforcement": "on-chain (AgentPolicy account, seeds ['policy', circle]); the agent cannot redirect vault funds because execute_payout derives its recipient from rotation[current_round].",
+    "language_agent": "ElevenLabs speaks the terms and the late notice; Firecrawl supplies the country's inflation and remittance context that the terms are sized against."
   },
   "team": {
     "size": 2,
     "members": ["<you>", "<partner>"]
   },
   "disqualification_checks": {
+    "note": "These are claims about the world, not about the repository, so none of them can be verified from the build. Each is false until it is true; flip it only after doing the thing.",
     "open_source": true,
     "license_present": true,
-    "program_deployed": true,
-    "program_id_in_readme": true,
     "readme_present": true,
-    "demo_video_present": true,
-    "live_demo_present": true,
+    "readme_cites_program_id": true,
+    "program_deployed": false,
+    "demo_video_present": false,
+    "live_demo_present": false,
     "built_during_hack": true
-  }
+  },
+  "pre_submit_blockers": [
+    "anchor deploy --provider.cluster devnet, then `anchor keys sync` if the program id changes",
+    "npm run seed against the deployed program to produce a live circle, and set NEXT_PUBLIC_DEMO_CIRCLE",
+    "deploy app/ and record the URL in links.demo_live",
+    "record the demo video and set links.demo_video",
+    "set links.repository to the public GitHub URL",
+    "flip the three false disqualification checks to true once each is real"
+  ]
 }
