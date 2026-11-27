@@ -1,8 +1,9 @@
 # DEPLOY RUNBOOK
 
-Windows-native Anchor builds are painful, and this machine currently has **no Rust, Solana CLI
-or Anchor on PATH**. Do not spend the hackathon installing toolchains by hand — use one of the
-two paths below.
+Windows-native Anchor builds are painful, and this machine has **Rust but no Solana CLI or
+Anchor on PATH**. The current Agave release publishes only macOS and Linux artefacts — its
+latest ships `x86_64-unknown-linux-gnu` and two darwin builds, no Windows one — so there is
+nothing to install natively. Use the path below.
 
 > **Do not build inside `OneDrive\Desktop`.** OneDrive sync fights file locks from `cargo` and
 > Docker, and the resulting errors look like code bugs. Copy the repo to `C:\imali` (or a WSL
@@ -10,38 +11,13 @@ two paths below.
 
 ---
 
-## Path A — Docker (fastest if Docker Desktop is already installed)
+## Path A — Docker (no longer available)
 
-```powershell
-# from C:\imali  (a copy of the repo, NOT the OneDrive folder)
-docker run --rm -it -v "${PWD}:/work" -w /work solanalabs/anchor:0.31.1 bash
-```
+The `solanalabs/anchor` image this runbook used to pull has been unpublished: Docker Hub returns
+`object not found` for the repository, and the `solanalabs` namespace no longer lists an `anchor`
+repository at all. There is no tag to fall back to, so this path is gone.
 
-Inside the container:
-
-```bash
-anchor --version          # must match anchor-lang in programs/imali_circles/Cargo.toml
-anchor build
-anchor test
-```
-
-If the tag does not exist, list what is available:
-
-```bash
-docker search solanalabs/anchor
-docker pull solanalabs/anchor:latest
-```
-
-**Deploying from the container** needs your keypair mounted. Generate one once, keep it out of git:
-
-```bash
-solana-keygen new --no-bip39-passphrase -o /root/.config/solana/id.json
-```
-
-Then mount `C:\Users\<you>\.config\solana` into `/root/.config/solana` on the run command, so the
-keypair survives container restarts.
-
-## Path B — WSL2 (better long-term, ~20 minutes to set up)
+## Path B — WSL2 (the one that works, ~20 minutes to set up)
 
 ```powershell
 wsl --install -d Ubuntu
@@ -53,7 +29,7 @@ Then inside Ubuntu:
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"   # Solana CLI
 cargo install --git https://github.com/coral-xyz/anchor avm --force
-avm install 0.31.1 && avm use 0.31.1
+avm install 0.31.3 && avm use 0.31.3     # the version in Cargo.lock and in CI
 ```
 
 ---

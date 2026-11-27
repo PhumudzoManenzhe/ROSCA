@@ -91,7 +91,7 @@
   "technical": {
     "language": "Rust",
     "framework": "Anchor",
-    "anchor_version": "0.31.1",
+    "anchor_version": "0.31.3",
     "instructions": [
       "create_circle",
       "join_circle",

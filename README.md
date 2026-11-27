@@ -265,6 +265,24 @@ account keys. It cannot know whether the program behaves — that is the next la
 it runs in a second, and it catches the mistakes that would otherwise be found twenty minutes
 into a CI build.
 
+### The lockfile, checked against the SBF compiler
+
+```bash
+npm run test:toolchain
+```
+
+`scripts/check-sbf-editions.mjs` reads `Cargo.lock` with `--locked` and fails if any crate in it
+needs an edition, or a rustc, newer than the SBF toolchain's own compiler. That ceiling matters
+because the toolchain is not the Rust on your PATH: it ships its own, and at the time of writing
+that is 1.84, which cannot parse a manifest declaring `edition = "2024"`. The build then stops
+before compiling a line of our code, with an error that names a crate you have never heard of.
+
+Nothing here asks for such a crate. They arrive through caret requirements buried inside
+anchor's tree — `blake3` under `solana-program`, `toml_edit` under `borsh-derive`, `zeroize`
+under `solana-zk-sdk`, `ahash` under `borsh` — and each of those resolves to its newest release,
+several of which have since opted into edition 2024. `Cargo.lock` holds the newest versions that
+still build; this check fails in a second if a `cargo update` moves them.
+
 ### The whole lifecycle, against a validator
 
 ```bash
