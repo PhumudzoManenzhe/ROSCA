@@ -67,13 +67,17 @@ pub struct ExecutePayout<'info> {
     )]
     pub credit: Box<Account<'info, CreditRecord>>,
 
-    /// Present only when the treasurer agent is the caller. Absent means a human
-    /// cranked the round, which needs no authorisation at all.
-    pub policy: Option<Box<Account<'info, AgentPolicy>>>,
-
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
     pub system_program: Program<'info, System>,
+
+    /// Present only when the treasurer agent is the caller. Absent means a human
+    /// cranked the round, which needs no authorisation at all.
+    ///
+    /// It must be the **last** account in the struct: Anchor resolves an absent
+    /// optional account by running out of keys, so anything declared after it would
+    /// be silently skipped instead.
+    pub policy: Option<Box<Account<'info, AgentPolicy>>>,
 }
 
 pub fn handler(ctx: Context<ExecutePayout>) -> Result<()> {

@@ -45,10 +45,13 @@ pub struct MarkLate<'info> {
     )]
     pub credit: Box<Account<'info, CreditRecord>>,
 
-    /// Present only when the agent is the caller.
-    pub policy: Option<Box<Account<'info, AgentPolicy>>>,
-
     pub system_program: Program<'info, System>,
+
+    /// Present only when the agent is the caller.
+    ///
+    /// Declared last so an absent account is resolved by exhausting the key list
+    /// rather than by shifting every account that follows it.
+    pub policy: Option<Box<Account<'info, AgentPolicy>>>,
 }
 
 pub fn handler(ctx: Context<MarkLate>) -> Result<()> {

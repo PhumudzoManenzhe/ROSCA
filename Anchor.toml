@@ -22,9 +22,3 @@ test = "npx ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
 
 [test]
 startup_wait = 5000
-
-[test.validator]
-url = "https://api.devnet.solana.com"
-# Keep the validator fast for CI: copy only what the tests need.
-[[test.validator.clone]]
-address = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"

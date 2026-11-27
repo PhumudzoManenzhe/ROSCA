@@ -5,7 +5,7 @@ use anchor_spl::token::{self, Token, TokenAccount, Transfer};
 use crate::constants::*;
 use crate::errors::ImaliError;
 use crate::events::DebtSettled;
-use crate::state::{Circle, Member};
+use crate::state::{Circle, CircleStatus, Member};
 
 /// Settle a penalty that could not be deducted from a payout.
 ///
@@ -13,6 +13,14 @@ use crate::state::{Circle, Member};
 /// received the pot — there is no future payout to take it from. Rather than let
 /// the group absorb the loss, the penalty becomes a debt that must be repaid
 /// before the circle closes.
+///
+/// Only callable while the circle is `Active`. That restriction is what keeps the
+/// vault reachable at zero: a settled debt lands in `penalty_pool`, which the final
+/// `execute_payout` sweeps to the last recipient. If we allowed settlement after
+/// completion the cash would arrive with no round left to disburse it, and
+/// `close_circle` would be blocked forever. Any debt still outstanding at
+/// completion is therefore written off — and the miss is already on the debtor's
+/// `CreditRecord`, which is the durable consequence.
 #[derive(Accounts)]
 pub struct SettleDebt<'info> {
     #[account(mut)]
@@ -57,6 +65,10 @@ pub fn handler(ctx: Context<SettleDebt>, amount: u64) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     let outstanding = ctx.accounts.member.debt;
 
+    require!(
+        ctx.accounts.circle.status == CircleStatus::Active,
+        ImaliError::CircleNotActive
+    );
     require!(outstanding > 0, ImaliError::NoDebt);
     require!(amount > 0 && amount <= outstanding, ImaliError::DebtOverpayment);
 

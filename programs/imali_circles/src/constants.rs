@@ -22,8 +22,12 @@ pub const MAX_MEMBERS: usize = 10;
 /// Maximum circle name length in bytes (keeps the account at a fixed size).
 pub const MAX_NAME_LEN: usize = 32;
 
-/// Floor on the round length. 30s is the shortest useful demo cadence.
-pub const MIN_PERIOD_SECS: i64 = 30;
+/// Floor on the round length.
+///
+/// 5s is deliberately short: it lets the demo run a full three-member circle in
+/// under a minute and lets the test suite cover a complete lifecycle without
+/// long sleeps. A real deployment would sit at 604_800 (one week).
+pub const MIN_PERIOD_SECS: i64 = 5;
 /// Ceiling on the round length (one year).
 pub const MAX_PERIOD_SECS: i64 = 365 * 24 * 60 * 60;
 

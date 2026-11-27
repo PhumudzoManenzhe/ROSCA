@@ -1,4 +1,5 @@
 use anchor_lang::prelude::*;
+use anchor_spl::associated_token::AssociatedToken;
 use anchor_spl::token::{Mint, Token, TokenAccount};
 
 use crate::constants::*;
@@ -34,16 +35,21 @@ pub struct CreateCircle<'info> {
     #[account(seeds = [VAULT_SEED, circle.key().as_ref()], bump)]
     pub vault_authority: UncheckedAccount<'info>,
 
+    /// The vault is the associated token account of the `vault_authority` PDA. That
+    /// makes its address derivable by anyone, which is what lets the client find it
+    /// without a lookup table and stops a creator from pointing the circle at a
+    /// vault they control.
     #[account(
         init,
         payer = creator,
-        token::mint = mint,
-        token::authority = vault_authority,
+        associated_token::mint = mint,
+        associated_token::authority = vault_authority,
     )]
     pub vault: Box<Account<'info, TokenAccount>>,
 
     pub system_program: Program<'info, System>,
     pub token_program: Program<'info, Token>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
 }
 
 pub fn handler(

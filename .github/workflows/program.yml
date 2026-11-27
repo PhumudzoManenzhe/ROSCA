@@ -1,0 +1,93 @@
+name: program
+
+# Runs the on-chain test suite on every push. The suite is the evidence behind the
+# claim that the enforcement branch works, so it is also the gate that stops a
+# broken IDL from being published.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  ANCHOR_VERSION: 0.31.1
+  SOLANA_VERSION: stable
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  test:
+    name: cargo check + anchor test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.avm
+            target
+          key: ${{ runner.os }}-anchor-${{ env.ANCHOR_VERSION }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-anchor-${{ env.ANCHOR_VERSION }}-
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Solana CLI
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/${SOLANA_VERSION}/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: Install AVM + Anchor
+        run: |
+          if ! command -v avm >/dev/null 2>&1; then
+            cargo install --git https://github.com/coral-xyz/anchor avm --locked --force
+          fi
+          avm install "$ANCHOR_VERSION" || true
+          avm use "$ANCHOR_VERSION"
+          anchor --version
+
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (program only)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Keypair
+        run: |
+          mkdir -p ~/.config/solana
+          solana-keygen new --no-bip39-passphrase --silent --force -o ~/.config/solana/id.json
+          solana config set --url localhost
+
+      - name: Install node deps
+        run: npm install --no-audit --no-fund
+
+      - name: Build program
+        run: anchor build
+
+      - name: Publish IDL to the committed copy
+        run: npm run idl
+
+      - name: Fail if the committed IDL is stale
+        run: |
+          if ! git diff --quiet -- idl types; then
+            echo "::error::idl/ or types/ is out of date. Run 'anchor build && npm run idl' and commit the result."
+            git --no-pager diff --stat -- idl types
+            exit 1
+          fi
+
+      - name: Test
+        run: anchor test --skip-build
