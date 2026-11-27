@@ -36,6 +36,18 @@ avm install 0.31.1 && avm use 0.31.1     # CLI 0.31.1 installs; Cargo.lock build
 
 ## Deploy sequence
 
+> **What this repository actually does.** None of the paths below can run on the development
+> machine: current Agave publishes no Windows binary, there is no room for a WSL2 distro, and the
+> Docker image is gone. The deploy therefore happens in `.github/workflows/program.yml`, in the
+> `Deploy to devnet` step, on every push to `main`. That step restores the deployer, funds itself
+> from the devnet faucet, deploys the first time and upgrades afterwards, then prints the program
+> and its explorer link. The sequence below is the same work by hand, for anyone with a toolchain.
+
+> The wallet it uses is `keys/devnet-deployer-keypair.json`, a throwaway created for this purpose.
+> It is committed because the pipeline has to run unattended and there is nothing behind it but
+> devnet SOL: no real funds, no access to anything else. It is the upgrade authority of the devnet
+> program — that is the trade, and it is deliberate, not an oversight.
+
 ```bash
 solana config set --url devnet
 solana address                     # your deployer

@@ -154,3 +154,62 @@ jobs:
 
       - name: Test
         run: anchor test --skip-build
+
+      # The submission needs the program on devnet, and this runner is the only
+      # machine that can build it: current Agave publishes no Windows artefacts, so
+      # the deploy cannot happen on the development laptop.
+      #
+      # `keys/devnet-deployer-keypair.json` is a throwaway wallet created for exactly
+      # this. It pays the ~2.43 SOL of account rent, holds nothing else, and is
+      # committed so that a clone can redeploy the same address. It is the upgrade
+      # authority of a devnet program with no value behind it, which is a deliberate
+      # trade: a secret would mean the pipeline cannot run unattended, and there is
+      # nothing here worth protecting.
+      - name: Deploy to devnet
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          PROGRAM_ID=6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk
+
+          cp keys/devnet-deployer-keypair.json ~/.config/solana/id.json
+          solana config set --url devnet >/dev/null
+
+          if solana program show "$PROGRAM_ID" --url devnet >/dev/null 2>&1; then
+            mode=upgrade
+            # An upgrade parks the new bytes in a buffer account first, so it needs
+            # the rent twice before the old program is retired.
+            want=5
+          else
+            mode=deploy
+            want=3
+          fi
+          echo "mode: $mode, wallet: $(solana address), want: $want SOL"
+
+          # The faucet is rate limited per IP and every run gets a fresh one, so ask
+          # more than once before giving up. If it is still refused, the failure has
+          # to name the address and the shortfall, because that is the whole remedy.
+          #
+          # `solana balance` answers "0 SOL" for an unfunded account, but if RPC
+          # hiccups the pipeline fails and `set -e` would abort before the airdrop
+          # ever runs, so a failed read is treated as a zero balance.
+          for _ in 1 2 3; do
+            balance=$(solana balance --url devnet 2>/dev/null | awk '{print $1}') || balance=0
+            if awk -v b="$balance" -v n="$want" 'BEGIN { exit !(b >= n) }'; then break; fi
+            solana airdrop 2 --url devnet || true
+            sleep 5
+          done
+
+          balance=$(solana balance --url devnet 2>/dev/null | awk '{print $1}') || balance=0
+          if ! awk -v b="$balance" -v n="$want" 'BEGIN { exit !(b >= n) }'; then
+            echo "::error::Wallet $(solana address) holds $balance SOL and needs $want. Send devnet SOL to that address, then re-run this workflow."
+            exit 1
+          fi
+
+          if [ "$mode" = upgrade ]; then
+            anchor upgrade target/deploy/imali_circles.so --program-id "$PROGRAM_ID" --provider.cluster devnet
+          else
+            anchor deploy --provider.cluster devnet
+          fi
+
+          solana program show "$PROGRAM_ID" --url devnet
+          echo "explorer: https://explorer.solana.com/address/$PROGRAM_ID?cluster=devnet"
