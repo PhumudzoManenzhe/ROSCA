@@ -1,5 +1,8 @@
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { PublicKey } from "@solana/web3.js";
+import {
+  createAssociatedTokenAccountIdempotentInstruction,
+  getAssociatedTokenAddressSync,
+} from "@solana/spl-token";
+import { PublicKey, type TransactionInstruction } from "@solana/web3.js";
 
 import { creditPda, memberPda, vaultPda } from "@/lib/pdas";
 
@@ -18,6 +21,27 @@ export const vaultAta = (mint: PublicKey, circle: PublicKey): PublicKey =>
 
 export const memberAta = (mint: PublicKey, wallet: PublicKey): PublicKey =>
   getAssociatedTokenAddressSync(mint, wallet);
+
+/**
+ * The idempotent create for a token account.
+ *
+ * The program used to `init_if_needed` these, but Anchor only allows that against a
+ * mint that is itself an account field, and every mint here comes from
+ * `circle.mint`. Dropping the init keeps the instruction's account list unchanged;
+ * the caller now supplies the create, in the same transaction. Idempotent means it
+ * costs nothing when the account already exists, so callers never have to check.
+ */
+export const ensureAta = (
+  mint: PublicKey,
+  owner: PublicKey,
+  payer: PublicKey
+): TransactionInstruction =>
+  createAssociatedTokenAccountIdempotentInstruction(
+    payer,
+    getAssociatedTokenAddressSync(mint, owner),
+    owner,
+    mint
+  );
 
 export type CircleMemberAccounts = {
   memberWallet: PublicKey;

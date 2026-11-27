@@ -98,7 +98,7 @@ const GENERIC: ContextItem[] = [
   {
     title: "Rotating savings is a global pattern",
     detail:
-      "Stokvel, chama, ajo, chit fund, arisan, tanda, paluwagan, tanda, susu, partner hand. The names differ; the mechanism and the failure mode do not.",
+      "Stokvel, chama, ajo, chit fund, arisan, tanda, paluwagan, susu, partner hand. The names differ; the mechanism and the failure mode do not.",
   },
   {
     title: "1.3 billion adults are outside formal credit",

@@ -1,7 +1,7 @@
 import { PublicKey } from "@solana/web3.js";
 import { NextResponse } from "next/server";
 
-import { circleMemberAccounts } from "@/lib/server/accounts";
+import { circleMemberAccounts, ensureAta } from "@/lib/server/accounts";
 import { buildInstruction, encodeTransaction } from "@/lib/server/program";
 import { loadCircle } from "@/lib/read";
 
@@ -65,7 +65,10 @@ export async function POST(request: Request) {
     const instruction = await buildInstruction(action === "join" ? "joinCircle" : "contribute", [], {
       ...accounts,
     });
-    const transaction = await encodeTransaction([instruction], wallet);
+    // The program no longer creates the member's token account, so the wallet's
+    // first join carries the idempotent create for it.
+    const createAta = ensureAta(new PublicKey(snapshot.mint), wallet, wallet);
+    const transaction = await encodeTransaction([createAta, instruction], wallet);
     return NextResponse.json({ action, circle: circle.toBase58(), transaction });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not build the transaction.";

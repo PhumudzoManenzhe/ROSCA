@@ -39,11 +39,16 @@ pub struct ExecutePayout<'info> {
     )]
     pub member: Box<Account<'info, Member>>,
 
+    /// The recipient's token account, which must already exist.
+    ///
+    /// Anchor can only initialise an associated token account against a mint that
+    /// is itself an account field, and `circle.mint` is a field of another account.
+    /// The cranker therefore creates the ATA idempotently in the same transaction,
+    /// which costs the recipient nothing.
     #[account(
-        init_if_needed,
-        payer = cranker,
-        associated_token::mint = circle.mint,
-        associated_token::authority = recipient,
+        mut,
+        token::mint = circle.mint,
+        token::authority = recipient,
     )]
     pub recipient_token: Box<Account<'info, TokenAccount>>,
 

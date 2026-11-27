@@ -21,11 +21,13 @@ pub struct Contribute<'info> {
     #[account(mut)]
     pub circle: Box<Account<'info, Circle>>,
 
+    /// The seeds already prove this member account belongs to `member_wallet` and
+    /// this circle: the PDA is derived from both. A `has_one` on top of that would
+    /// be checking the same fact twice.
     #[account(
         mut,
         seeds = [MEMBER_SEED, circle.key().as_ref(), member_wallet.key().as_ref()],
         bump = member.bump,
-        has_one = owner @ ImaliError::Unauthorized,
     )]
     pub member: Box<Account<'info, Member>>,
 
@@ -38,11 +40,12 @@ pub struct Contribute<'info> {
     )]
     pub credit: Box<Account<'info, CreditRecord>>,
 
+    /// The member's token account, which must already exist - see `join_circle`
+    /// for why `init_if_needed` cannot be used against `circle.mint`.
     #[account(
-        init_if_needed,
-        payer = member_wallet,
-        associated_token::mint = circle.mint,
-        associated_token::authority = member_wallet,
+        mut,
+        token::mint = circle.mint,
+        token::authority = member_wallet,
     )]
     pub member_token: Box<Account<'info, TokenAccount>>,
 

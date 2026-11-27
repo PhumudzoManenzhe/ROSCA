@@ -41,11 +41,17 @@ pub struct JoinCircle<'info> {
     )]
     pub credit: Box<Account<'info, CreditRecord>>,
 
+    /// The member's token account, which must already exist.
+    ///
+    /// Anchor can only initialise an associated token account against a mint that
+    /// is itself an account field; `circle.mint` is a field of another account, so
+    /// `init_if_needed` cannot be used here. The caller therefore creates the ATA
+    /// idempotently in the same transaction - `signAndSend` does this in the app,
+    /// and the test setup does it with `getOrCreateAssociatedTokenAccount`.
     #[account(
-        init_if_needed,
-        payer = member_wallet,
-        associated_token::mint = circle.mint,
-        associated_token::authority = member_wallet,
+        mut,
+        token::mint = circle.mint,
+        token::authority = member_wallet,
     )]
     pub member_token: Box<Account<'info, TokenAccount>>,
 

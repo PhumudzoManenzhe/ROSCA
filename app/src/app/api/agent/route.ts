@@ -1,7 +1,7 @@
-import { PublicKey } from "@solana/web3.js";
+import { PublicKey, type TransactionInstruction } from "@solana/web3.js";
 import { NextResponse } from "next/server";
 
-import { payoutAccounts, markLateAccounts } from "@/lib/server/accounts";
+import { payoutAccounts, markLateAccounts, ensureAta } from "@/lib/server/accounts";
 import { buildInstruction, keypairFromEnv, sendWithSigner } from "@/lib/server/program";
 import { policyPda } from "@/lib/pdas";
 import { coder, getConnection, loadCircle } from "@/lib/read";
@@ -134,6 +134,9 @@ export async function POST(request: Request) {
   try {
     let instruction;
     let target: string;
+    // Instructions to send. A payout also needs the recipient's token account to
+    // exist, which the program no longer creates for itself.
+    let extra: TransactionInstruction[] = [];
 
     // The member the current round will pay, derived on chain, never supplied.
     const recipient = snapshot.rotation[snapshot.currentRound];
@@ -178,13 +181,15 @@ export async function POST(request: Request) {
         return NextResponse.json({ message: "There is no recipient for this round." }, { status: 409 });
       }
       target = recipient;
+      const accounts = payoutAccounts(circle, new PublicKey(recipient), new PublicKey(snapshot.mint), policyAddress);
       instruction = await buildInstruction("executePayout", [], {
         cranker: agent.publicKey,
-        ...payoutAccounts(circle, new PublicKey(recipient), new PublicKey(snapshot.mint), policyAddress),
+        ...accounts,
       });
+      extra = [ensureAta(new PublicKey(snapshot.mint), new PublicKey(recipient), agent.publicKey)];
     }
 
-    const signature = await sendWithSigner(instruction, agent);
+    const signature = await sendWithSigner([...extra, instruction], agent);
 
     // Report what the chain actually did, not what we expected it to do.
     const event = await emittedEvent(signature, action === "mark_late" ? "MemberMarkedLate" : "PayoutExecuted");

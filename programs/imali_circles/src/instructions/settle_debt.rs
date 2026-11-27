@@ -29,19 +29,21 @@ pub struct SettleDebt<'info> {
     #[account(mut)]
     pub circle: Box<Account<'info, Circle>>,
 
+    /// Bound to `member_wallet` by derivation; see `contribute` for why there is no
+    /// `has_one` here.
     #[account(
         mut,
         seeds = [MEMBER_SEED, circle.key().as_ref(), member_wallet.key().as_ref()],
         bump = member.bump,
-        has_one = owner @ ImaliError::Unauthorized,
     )]
     pub member: Box<Account<'info, Member>>,
 
+    /// The member's token account, which must already exist - see `join_circle`
+    /// for why `init_if_needed` cannot be used against `circle.mint`.
     #[account(
-        init_if_needed,
-        payer = member_wallet,
-        associated_token::mint = circle.mint,
-        associated_token::authority = member_wallet,
+        mut,
+        token::mint = circle.mint,
+        token::authority = member_wallet,
     )]
     pub member_token: Box<Account<'info, TokenAccount>>,
 

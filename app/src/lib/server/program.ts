@@ -78,16 +78,19 @@ export const SYSTEM_PROGRAM = SystemProgram.programId;
  *
  * Written out rather than using `program.methods...rpc()` because `rpc()` signs
  * with the provider's wallet — and the provider here is deliberately keyless.
+ *
+ * Takes an array because some instructions are no longer self-sufficient: the token
+ * account they write to has to be created alongside them.
  */
 export async function sendWithSigner(
-  instruction: TransactionInstruction,
+  instructions: TransactionInstruction | TransactionInstruction[],
   signer: Keypair
 ): Promise<string> {
   const connection = getConnection();
   const { blockhash } = await connection.getLatestBlockhash("confirmed");
 
   const transaction = new Transaction();
-  transaction.add(instruction);
+  transaction.add(...(Array.isArray(instructions) ? instructions : [instructions]));
   transaction.feePayer = signer.publicKey;
   transaction.recentBlockhash = blockhash;
   transaction.sign(signer);
