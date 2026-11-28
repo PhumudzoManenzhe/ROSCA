@@ -1,38 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Transaction } from "@solana/web3.js";
 
-import { explorerTx } from "@/lib/config";
+import { MINT_SYMBOL, explorerTx } from "@/lib/config";
 import { shortAddress } from "@/lib/format";
 import type { CircleSnapshot } from "@/lib/read";
-
-type InjectedProvider = {
-  publicKey?: { toBase58(): string } | null;
-  connect(options?: { onlyIfTrusted?: boolean }): Promise<{ publicKey: { toBase58(): string } }>;
-  disconnect?(): Promise<void>;
-  signAndSendTransaction(transaction: Transaction): Promise<{ signature: string }>;
-};
-
-declare global {
-  interface Window {
-    solana?: InjectedProvider;
-    phantom?: { solana?: InjectedProvider };
-  }
-}
-
-const getProvider = (): InjectedProvider | null => {
-  if (typeof window === "undefined") return null;
-  return window.phantom?.solana ?? window.solana ?? null;
-};
+import { getProvider, useWallet } from "@/lib/wallet";
 
 /**
- * The member path: connect a wallet, then sign one instruction.
+ * The member path: connect a wallet, get the circle's token, then sign one instruction.
  *
- * The instruction is built on the server from live state and handed over as
- * unsigned bytes. This component never assembles an account list, so it cannot be
- * tricked into paying the wrong vault.
+ * The instruction is built on the server from live state and handed over as unsigned
+ * bytes. This component never assembles an account list, so it cannot be tricked into
+ * paying the wrong vault.
  */
 export function JoinPanel({
   circle,
@@ -48,30 +30,13 @@ export function JoinPanel({
   symbol: string;
 }) {
   const router = useRouter();
-  const [address, setAddress] = useState<string | null>(null);
-  const [available, setAvailable] = useState(false);
+  const { address, available, error: walletError, connect } = useWallet();
+
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
-
-  useEffect(() => {
-    setAvailable(getProvider() !== null);
-  }, []);
-
-  const connect = useCallback(async () => {
-    const provider = getProvider();
-    if (!provider) {
-      setError("No wallet found in this browser. Open this page in Phantom, Solflare or Backpack.");
-      return;
-    }
-    try {
-      const result = await provider.connect();
-      setAddress(result.publicKey.toBase58());
-      setError(null);
-    } catch {
-      setError("The wallet declined the connection.");
-    }
-  }, []);
+  const [funding, setFunding] = useState(false);
+  const [funded, setFunded] = useState<string | null>(null);
 
   async function sign(action: "join" | "contribute") {
     const provider = getProvider();
@@ -95,8 +60,7 @@ export function JoinPanel({
       }
 
       const bytes = Uint8Array.from(atob(payload.transaction), (char) => char.charCodeAt(0));
-      const transaction = Transaction.from(bytes);
-      const sent = await provider.signAndSendTransaction(transaction);
+      const sent = await provider.signAndSendTransaction(Transaction.from(bytes));
 
       setSignature(sent.signature);
       window.setTimeout(() => router.refresh(), 2000);
@@ -105,6 +69,33 @@ export function JoinPanel({
       setError(message.split("\n")[0]);
     } finally {
       setPending(false);
+    }
+  }
+
+  async function fund() {
+    if (!address) return;
+    setFunding(true);
+    setError(null);
+    setFunded(null);
+
+    try {
+      const response = await fetch("/api/faucet", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ wallet: address, circle }),
+      });
+      const payload = (await response.json()) as { signature?: string; already?: boolean; error?: string; message?: string };
+
+      if (!response.ok) {
+        setError(payload.error ?? "The faucet refused.");
+        return;
+      }
+      setFunded(payload.already ? "already funded" : (payload.signature ?? "funded"));
+      window.setTimeout(() => router.refresh(), 2000);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message.split("\n")[0] : "The faucet could not be reached.");
+    } finally {
+      setFunding(false);
     }
   }
 
@@ -142,11 +133,11 @@ export function JoinPanel({
             {canJoin
               ? `Joining stakes ${contribution} ${symbol} for round one.`
               : canContribute
-                ? isMember
-                  ? `Pay ${contribution} ${symbol} for this round.`
-                  : "You are not a member of this circle."
+                ? `Pay ${contribution} ${symbol} for this round.`
                 : status === "forming"
-                  ? "You are already in this circle. It starts when it is full."
+                  ? isMember
+                    ? "You are already in this circle. It starts when it is full."
+                    : "This circle is full."
                   : "This circle is no longer open."}
           </p>
 
@@ -171,12 +162,40 @@ export function JoinPanel({
               {pending ? "signing…" : `contribute · ${contribution} ${symbol}`}
             </button>
           ) : null}
+
+          {/* Offered on both paths: joining stakes the first contribution, and a member
+              who has already been paid may still need the token for a later round. */}
+          {canJoin || canContribute ? (
+            <button
+              type="button"
+              onClick={fund}
+              disabled={funding}
+              className="w-full rounded-md border border-line-2 bg-surface px-3 py-2 font-mono text-[0.62rem] uppercase tracking-[0.1em] text-muted transition hover:border-sand/40 hover:text-sand disabled:opacity-50"
+            >
+              {funding ? "minting devnet tokens…" : `get test ${symbol} for four rounds`}
+            </button>
+          ) : null}
+
+          {funded ? (
+            <p className="rounded border border-jade/40 bg-jade/10 px-2.5 py-2 font-mono text-[0.62rem] leading-relaxed text-jade">
+              {funded === "already funded" ? (
+                "This wallet already holds enough for four rounds."
+              ) : (
+                <>
+                  funded ·{" "}
+                  <a href={explorerTx(funded)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                    {shortAddress(funded, 6)}
+                  </a>
+                </>
+              )}
+            </p>
+          ) : null}
         </>
       )}
 
-      {error ? (
+      {error || walletError ? (
         <p className="rounded border border-clay/40 bg-clay/10 px-2.5 py-2 font-mono text-[0.65rem] leading-relaxed text-clay">
-          {error}
+          {error ?? walletError}
         </p>
       ) : null}
 
