@@ -83,7 +83,8 @@
     "demo_agent": "8LcN1yzHWQoj8FwzWGhYEdK5UK8qh4WBcBedU1D4WUub",
     "program_explorer": "https://solscan.io/account/6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk?cluster=devnet",
     "demo_circle_explorer": "https://solscan.io/account/7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq?cluster=devnet",
-    "verifiable_build": false
+    "verifiable_build": false,
+    "verifiable_build_note": "Not claimed, and deliberately not implied. A verifiable build means solana-verify against a pinned toolchain image and a hash match with the account on chain; CI stops at anchor build, the 19-case suite and the deploy. What a reviewer can still do is rebuild from the tagged source and compare the generated IDL, which npm run idl:check does on every push."
   },
   "links": {
     "repository": "https://github.com/PhumudzoManenzhe/ROSCA",
@@ -176,7 +177,6 @@
   },
   "pre_submit_blockers": [
     "record the demo video and set links.demo_video, then flip demo_video_present",
-    "replace the <partner> placeholder in team.members",
-    "set NEXT_PUBLIC_DEMO_CIRCLE, AGENT_KEYPAIR and FAUCET_KEYPAIR in Vercel, then redeploy"
+    "replace the <partner> placeholder in team.members"
   ]
 }
