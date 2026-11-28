@@ -1,103 +1,154 @@
-# Demo video — storyboard and transcript (target 2:40)
+# Demo video — storyboard and transcript (target 2:35)
 
-Video: `<VIDEO_URL>` · **Not recorded yet.** Every timestamp below is a plan for the cut, not a
-record of one. When it is shot it will be a phone browser against the devnet deployment, and this
-line gets the URL.
+Video: `<VIDEO_URL>` · **Not recorded yet.** Every timestamp below is the cut we intend to shoot, not a
+record of one. When it is shot, this line gets the URL.
 
-This transcript exists so the submission can be evaluated without watching the video, and so the
-video is shot to a script rather than improvised.
+This transcript exists so the submission can be evaluated without watching the video, and so the video
+is shot to a script rather than improvised.
 
-**Every beat below must be a real transaction on the cluster shown.** Nothing is mocked, and
-nothing is described that the app cannot do. The one thing to watch: the payout beat in step 5
-consumes round 1 of the seeded circle, so if the take goes wrong, dispatch the seed workflow with
-`circle: 3` — the next free id — and update `NEXT_PUBLIC_DEMO_CIRCLE` before shooting again. The
-clip already on devnet is the one to film first.
+**Every beat below must be a real transaction on the cluster shown.** Nothing is mocked, and nothing is
+described that the app cannot do.
 
 ---
 
-### 0:00 — 0:18 · The notebook
+## Read this before you hit record
+
+**You get one clean payout.** The seeded circle (`7EZ47VyJ…`) has three members who have all paid round
+0, so round 0 is funded and payable. After it pays, the round advances and the next one is `0/3` — and
+the three seeded members are keypairs nobody in the browser holds, so it can never be funded. The
+program would still release an unfunded round once grace expires (`grace_secs` is 0), and the agent
+now refuses. That refusal is a beat below, not a fault.
+
+So: **rehearse with the preview button, which costs nothing.** Only press the payout button once, on a
+take you intend to keep.
+
+**If a take is spoiled**, the circle is not dead — dispatch the seed workflow with `circle: 3`, then
+update `NEXT_PUBLIC_DEMO_CIRCLE` to the new address and redeploy. That is about five minutes, and it
+costs you the clip you already had.
+
+**The agent is capped at 4 actions an hour.** Payout, mark-late, payout — that is three. Do not press
+the decide button while setting up.
+
+**Before recording:** wallet on Devnet · tab 1 the live app · tab 2 `solscan.io/account/6fQ3yHqhf…`
+· tab 3 this file · zoom 100% · bookmarks bar hidden · notifications off.
+
+---
+
+## The cut
+
+### 0:00 — 0:15 · The notebook
 
 **On screen:** a stokvel ledger — a paper notebook with names, dates and amounts.
 **Voiceover:** "Eleven million South Africans put money into a savings circle every month. The
-collecting works. The turn-taking is what breaks: someone collects early and then stops paying,
-and the group argues about a notebook."
+collecting works. The turn-taking is what breaks: someone collects early and then stops paying, and
+the group argues about a notebook."
 
-### 0:18 — 0:32 · Not a crypto idea
+### 0:15 — 0:28 · Not a crypto idea
 
 **On screen:** four names on a plain background — *chit fund, tanda, arisan, tontine*.
 **Voiceover:** "This is a ROSCA — the same financial primitive in every country on earth. India,
 Mexico, Indonesia, West Africa. What it has never had is enforcement."
 
-### 0:32 — 0:58 · It is reading the chain
+### 0:28 — 0:52 · It is reading the chain
 
-**On screen:** the landing page. `3/3 funded`, `Round 1 of 3`, the vault balance, the rotation
-strip R1 R2 R3, the agent panel with `expires 5 Dec`. Scroll to the event feed, then tap the
-program address in the footer and hold on Explorer showing the executable.
+**On screen:** the landing page. Hold on `3/3 funded`, `Round 1 of 3`, the vault balance, the rotation
+strip R1 R2 R3, and the agent panel with `expires` and `0/4 actions`. Scroll once to the event feed and
+stop on the decoded events. Do not open Solscan yet.
 **Voiceover:** "This page is the circle. Every figure is decoded from an account on Solana — the
-funding, the vault balance, the payout order, the agent's policy. There is no database behind it,
-so there is nothing that can disagree with the chain."
+funding, the vault balance, the payout order, the agent's policy and its remaining budget. There is no
+database behind it, so there is nothing that can disagree with the chain."
 
-### 0:58 — 1:30 · A circle, started in a browser
+### 0:52 — 1:05 · The agent reads the round
 
-**On screen:** tap `start`. The form: *Sunday stokvel*, 50, 3 members, 1 day. Tap **create the
-circle**. The wallet prompt, one signature. The app lands on `/circle/<new address>` — an account
-that did not exist ninety seconds earlier.
-**Voiceover:** "A circle that exists only because someone made it. One signature created the
-circle, its vault, and the agent's policy. The vault has no key — the program signs every outflow.
-And the payout order is a hash committed before anyone has demonstrated anything."
+**On screen:** press **"or ask what it would do, without spending an action"**. The reasoning block
+appears: *pays the next member · round 0* — "Round 0 is fully funded — every one of the 3 members has
+contributed and the deadline passed 10h ago."
+**Voiceover:** "I have not told it what to do. It read the round and worked it out: the round is fully
+funded, the deadline has passed, so the honest action is to release it. This call signs nothing. It
+costs no action from its budget."
 
-### 1:30 — 1:55 · Becoming a member
+### 1:05 — 1:25 · It pays, and cannot choose who
 
-**On screen:** tap **get devnet SOL + test USDC** — a fresh wallet gets `sent 0.05 SOL and test tokens`. Tap
-**join**. Wallet prompts, one signature. The seat count goes to 1 of 3 and the new member appears
-in the rotation.
-**Voiceover:** "Joining stakes the first contribution in the same transaction that creates the
-membership. Nobody is ever inside a circle with nothing at risk — that is the entire enforcement
-mechanism, and it is one instruction."
+**On screen:** press **"let the agent read the round and decide"**. It signs. `paid · <signature>`
+appears in jade. The vault figure drops, R1 turns green, the event feed gains the payout.
+**Voiceover:** "The agent signed this. It holds its own keypair, it paid the fee itself, and it could
+not choose who it paid — the payout instruction takes no destination argument at all. The recipient is
+derived inside the program from the rotation, or the transaction fails."
 
-### 1:55 — 2:22 · The agent pays, and cannot choose who
+### 1:25 — 1:42 · Nothing to argue with
 
-**On screen:** back on the seeded circle. Tap **let the agent pay the next member**. The panel
-shows `paid · <signature>`; the vault figure drops; R1 turns green; the event feed gains `Round 1
-paid`. Tap the signature open on Explorer.
-**Voiceover:** "The agent signed this. It holds a keypair, it pays fees, it acts on a timer — and
-it could not choose who it paid. The payout instruction takes no destination argument at all. The
-recipient is derived inside the program from the rotation, or the transaction fails."
+**On screen:** click the signature, land on Solscan, hold on the transaction and the program's
+instruction list. Come back.
+**Voiceover:** "One transaction, on a program anyone can read, with an instruction that has no payee
+field. The circle's own accounts are the record — which is why next month's argument cannot happen."
 
-### 2:22 — 2:32 · The fee is not a threat, it is arithmetic
+### 1:42 — 2:02 · It refuses what the program permits
 
-**On screen:** tap **mark an unpaid member late**. The event reads `Late fee accrued · owes 2.50
-USDC`, the agent's counter ticks from 1 to 2 of its cap, and the member's row shows what they owe.
-**Voiceover:** "A miss is recorded against that member's own future payout — not against the
-group's. Defaulting always costs more than paying, and it needs no collateral and no credit check."
+The round has just advanced, so its deadline is a minute out. Wait for the countdown, then press
+**"or ask what it would do"** again.
+**On screen:** the block returns `waits · round 1` — "Round 1 is open for another 38s. Nothing is late
+yet, and the program rejects a payout before the deadline."
+**Voiceover:** "And now the part that is not a rule in the contract. The program would let it release
+an under-funded round the moment grace expires — giving that money away is one instruction. The agent
+declines, because paying advances the round and every unpaid share for it is forfeited for good.
+Waiting costs the recipient time. Paying costs them money."
 
-### 2:32 — 2:40 · End card
+### 2:02 — 2:22 · The fee is arithmetic, not a threat
 
-**On screen:** the rotation strip, then the card: `Imali — your savings circle, on-chain.` Program
-ID, repo, live URL.
+**On screen:** press **"mark late"** (under *or instruct it directly*). The chain accepts it: the event
+reads the penalty accrued, and the agent's counter ticks to `2/4`.
+**Voiceover:** "A miss is recorded against that member's own future payout, not against the group's.
+Nobody is ever inside a circle with nothing at risk, and there is no collateral and no credit check —
+defaulting always costs more than paying."
+
+### 2:22 — 2:35 · End card
+
+**On screen:** the rotation strip, then the card: `Imali — your savings circle, on-chain.` Program ID,
+repo, live URL.
 **Voiceover:** "And every round she does pay builds a credit history no bank would have given her."
 
 ---
+
+## Rehearsal, then one continuous take
+
+1. Open the app, confirm `3/3 funded` and `0/4 actions`.
+2. Press **preview**. Read the reason out loud. Press preview again — same answer, budget still `0/4`.
+   That is the proof it is free.
+3. Only now start recording, and follow the cut above.
+4. After the payout, do not touch anything until the round-1 countdown passes 60 seconds.
+
+**What not to press:** the payout button more than once, or anything at all while the screen shows
+`cap reached for this epoch`.
+
+## Optional inserts, if you have room
+
+| Insert | Where | Why |
+|---|---|---|
+| `/circles` directory, 3 seconds, no wallet | after 1:25 | proves a circle is something anyone can create and browse, not one hand-made account |
+| Create a circle on camera (~20s) | replaces the Solscan hold | the strongest "this is a real app" claim, but the slowest to film: a wallet prompt and a faucet call on screen |
+| `GET /api/agent?circle=…` in a browser tab | after 0:52 | the same reasoning as JSON — evidence an automated judge can fetch without a browser |
 
 ## Shot list / assets
 
 | Asset | Source |
 |---|---|
 | Notebook footage | phone camera, 5s, vertical |
-| Console, top to footer | screen recording, desktop or phone browser |
-| Explorer, program account | screen recording, one hold |
-| Create circle | screen recording + wallet prompt, same session |
-| Faucet + join | screen recording, same session |
-| Agent payout | screen recording + Explorer tab for the signature |
+| Console, top to event feed | screen recording, desktop |
+| Preview reasoning block | screen recording (free — repeatable) |
+| Agent payout + signature | screen recording, **one take only** |
+| Solscan transaction | screen recording, one hold |
+| Wait / refusal block | screen recording (free) |
 | Mark-late | screen recording, same session |
+| End card | static slide |
 
 ## Rules for the cut
 
-- **Cap is 3:00** on the main track. This cut is 2:40, which leaves room if a beat runs long.
+- **Cap is 3:00** on the main track. This cut is 2:35, which leaves room if a beat runs long.
 - Record **one continuous session**. A payout and a penalty from different circles are harder to
   defend than a slightly rougher take.
-- Show the Explorer at least once with a real signature. A judge clicks links.
-- Show the *failure branch* (the penalty), not just the happy path.
+- Show Solscan at least once with a real signature. A judge clicks links.
+- Show the *refusal*, not just the happy path. It is the only claim in this video that a competitor
+  cannot make by pressing a button.
 - No music bed louder than the voiceover. No text-only slide longer than 3 seconds.
-- If the wallet prompting on camera feels slow, cut the waiting and keep the confirmation. Do not
-  cut the fact that a wallet signed.
+- If the wallet prompting on camera feels slow, cut the waiting and keep the confirmation. Do not cut
+  the fact that a wallet signed.
