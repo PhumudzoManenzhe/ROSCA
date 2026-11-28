@@ -170,7 +170,7 @@ program decides what that address may do.
 | `/` | Opens the live circle: funding, round, vault balance, rotation, agent policy, decoded events | `Circle`, `Member`, `CreditRecord`, `AgentPolicy`, program events |
 | `/create` | Name it, price it, pick a round length — one signature creates the circle, its vault and, when the deployment holds an agent key, its `AgentPolicy` | `create_circle` + `init_agent_policy` in one transaction |
 | `/circles` | Every `Circle` on the cluster, plus the circles the connected wallet belongs to | `getProgramAccounts` filtered by discriminator; `Member` filtered by owner at offset 40 |
-| `/circle/[address]` | The same console, for any circle, by address | program accounts |
+| `/circle/[address]` | The same console, for any circle, by address — and, while the circle is still forming, the creator's start panel | program accounts; `commit_rotation` then `start_circle` |
 
 Two details are worth calling out, because they are the usual way a demo quietly stops working:
 
@@ -403,7 +403,9 @@ can still check every claim on the screen.
    three-member circles were seeded by CI and both are on devnet; nothing is mocked.
 2. **A second circle, by hand.** `/create` takes a name, a contribution and a round length. One
    signature creates the circle, its vault and — because the deployment holds an agent key — its
-   `AgentPolicy`. The address it returns is the console for that circle.
+   `AgentPolicy`. The address it returns is the console for that circle. Once it is full, the
+   creator's panel locks the payout order (`commit_rotation` publishes `sha256(order ‖ salt)`) and
+   then reveals it (`start_circle`), which is what turns a forming circle into a running one.
 3. **Become a member.** `get devnet SOL + test USDC` funds the wallet with the fee float and four
    rounds of the token; `join` stakes the first contribution in the same transaction that creates
    the membership. The console re-reads the cluster and the seat count changes.

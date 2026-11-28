@@ -11,6 +11,7 @@ import { AgentPanel } from "./AgentPanel";
 import { AssistPanel } from "./AssistPanel";
 import { Countdown } from "./Countdown";
 import { JoinPanel } from "./JoinPanel";
+import { StartPanel } from "./StartPanel";
 
 const amount = (raw: string) => formatToken(raw, MINT_DECIMALS, { maxFrac: 2, minFrac: 2 });
 
@@ -245,6 +246,19 @@ export function Console({ snapshot, showAgent = true }: { snapshot: CircleSnapsh
 
         {/* right rail */}
         <div className="flex flex-col gap-4">
+          {/* A circle only leaves `forming` when its creator locks the order and
+              reveals it. Without this panel a circle made in the browser could
+              gather members and then never move, which is the one dead end the
+              product cannot afford. */}
+          {snapshot.status === "forming" ? (
+            <StartPanel
+              circle={snapshot.address}
+              creator={snapshot.creator}
+              memberCount={snapshot.memberCount}
+              maxMembers={snapshot.maxMembers}
+              commitment={snapshot.rotationCommitment}
+            />
+          ) : null}
           {showAgent ? <AgentPanel circle={snapshot.address} status={snapshot.status} policy={snapshot.policy} /> : null}
           <JoinPanel
             circle={snapshot.address}

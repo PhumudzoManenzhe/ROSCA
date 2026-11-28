@@ -113,6 +113,11 @@ export function circleMemberAccounts(
   };
 }
 
+/** `commit_rotation` and `start_circle` take the same two accounts, in this order. */
+export function rotationAccounts(creator: PublicKey, circle: PublicKey) {
+  return { creator, circle };
+}
+
 /** The account bundle for `mark_late`, whose `policy` is present only for an agent. */
 export function markLateAccounts(
   circle: PublicKey,

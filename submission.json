@@ -135,7 +135,7 @@
         "/create": "create_circle + init_agent_policy in one signed transaction",
         "/circles": "getProgramAccounts directory, plus the circles the connected wallet belongs to",
         "/circle/[address]": "the same console for any circle",
-        "/api/tx": "create | join | contribute, account lists derived server-side",
+        "/api/tx": "create | join | contribute | commit | start, account lists derived server-side",
         "/api/agent": "the bounded agent signs execute_payout",
         "/api/faucet": "devnet SOL float + four rounds of the circle token, so a stranger can join",
         "/api/health": "what this build is wired to - cluster, circle and the public half of both keys",

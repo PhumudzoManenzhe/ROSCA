@@ -1,3 +1,5 @@
+import { createHash, randomBytes } from "node:crypto";
+
 import { BN } from "@coral-xyz/anchor";
 import { PublicKey } from "@solana/web3.js";
 import { NextResponse } from "next/server";
@@ -8,6 +10,7 @@ import {
   createCircleAccounts,
   ensureAta,
   initPolicyAccounts,
+  rotationAccounts,
 } from "@/lib/server/accounts";
 import { buildInstruction, encodeTransaction, keypairFromEnv } from "@/lib/server/program";
 import { loadCircle } from "@/lib/read";
@@ -25,7 +28,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Body = {
-  action?: "create" | "join" | "contribute";
+  action?: "create" | "join" | "contribute" | "commit" | "start";
   circle?: string;
   wallet?: string;
   /* create-only fields */
@@ -36,6 +39,8 @@ type Body = {
   graceHours?: number;
   lateFeeBps?: number;
   mint?: string;
+  /* start-only field: the salt handed back by the commit step */
+  salt?: string;
 };
 
 /** Mirrors `constants.rs`; duplicated here only to fail before spending a request. */
@@ -51,6 +56,109 @@ function parseUnits(value: string, decimals: number): bigint | null {
   const [whole, fraction = ""] = value.trim().split(".");
   const digits = fraction.padEnd(decimals, "0").slice(0, decimals);
   return BigInt(whole) * 10n ** BigInt(decimals) + BigInt(digits || "0");
+}
+
+/**
+ * `sha256(order ‖ salt)` — byte for byte what `start_circle.rs` recomputes.
+ *
+ * The keys are concatenated in order and the salt appended, nothing else. If this
+ * ever disagreed with the Rust, the reveal would fail on chain with
+ * `RotationCommitmentMismatch` and every circle created here would stall in
+ * `forming` — which is exactly why it is a named function and not an inline
+ * expression.
+ */
+function commitmentFor(order: PublicKey[], salt: Buffer): Buffer {
+  return createHash("sha256")
+    .update(Buffer.concat([...order.map((key) => key.toBuffer()), salt]))
+    .digest();
+}
+
+/**
+ * Locks the payout order, then starts the clock — the second half of a circle's life.
+ *
+ * `commit_rotation` publishes the digest while the circle is still forming;
+ * `start_circle` reveals the order and the salt, and the program refuses a reveal
+ * that does not hash to what it already stored. Two instructions, two signatures.
+ *
+ * Doing both in one transaction would satisfy the program and demonstrate nothing,
+ * so the salt goes back to the browser between the calls and comes back with the
+ * second one: whoever is watching can see the digest before the reveal, which is
+ * the only reason to publish it.
+ *
+ * The order revealed here is the order people joined. The program accepts any
+ * permutation; a creator who chooses is a creator who can be asked to choose, and
+ * the join order is the one choice nobody has to make.
+ */
+async function startRotation(body: Body) {
+  let wallet: PublicKey;
+  let circle: PublicKey;
+  try {
+    wallet = new PublicKey(body.wallet ?? "");
+    circle = new PublicKey(body.circle ?? "");
+  } catch {
+    return NextResponse.json({ error: "circle and wallet must be base58 addresses." }, { status: 400 });
+  }
+
+  const snapshot = await loadCircle(circle.toBase58());
+  if (!snapshot) {
+    return NextResponse.json({ error: "That circle does not exist on this cluster." }, { status: 404 });
+  }
+  if (snapshot.status !== "forming") {
+    return NextResponse.json({ error: "This circle has already started." }, { status: 409 });
+  }
+  if (snapshot.creator !== wallet.toBase58()) {
+    return NextResponse.json(
+      { error: "Only the wallet that created this circle can start it. That is the `has_one = creator` check on chain." },
+      { status: 409 }
+    );
+  }
+  if (snapshot.memberCount < 2 || snapshot.memberCount !== snapshot.maxMembers) {
+    const missing = snapshot.maxMembers - snapshot.memberCount;
+    return NextResponse.json(
+      { error: `Waiting on ${missing} more member${missing === 1 ? "" : "s"} before the rotation can start.` },
+      { status: 409 }
+    );
+  }
+
+  const order = snapshot.rotation.map((owner) => new PublicKey(owner));
+
+  try {
+    if (body.action === "start") {
+      const hex = (body.salt ?? "").trim();
+      if (!/^[0-9a-fA-F]{64}$/.test(hex)) {
+        return NextResponse.json({ error: "Send back the 32-byte salt from the commit step." }, { status: 400 });
+      }
+      const instruction = await buildInstruction(
+        "startCircle",
+        [order, Array.from(Buffer.from(hex, "hex"))],
+        rotationAccounts(wallet, circle)
+      );
+      return NextResponse.json({
+        action: "start",
+        transaction: await encodeTransaction([instruction], wallet),
+      });
+    }
+
+    const salt = randomBytes(32);
+    const commitment = commitmentFor(order, salt);
+    const instruction = await buildInstruction(
+      "commitRotation",
+      [Array.from(commitment)],
+      rotationAccounts(wallet, circle)
+    );
+    return NextResponse.json({
+      action: "commit",
+      // The digest is public the moment the transaction lands; the salt is not,
+      // until the start. Both are returned so the client can show one and hold
+      // the other, and neither is stored server-side.
+      commitment: commitment.toString("hex"),
+      salt: salt.toString("hex"),
+      transaction: await encodeTransaction([instruction], wallet),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not build the transaction.";
+    return NextResponse.json({ error: message.split("\n")[0] }, { status: 500 });
+  }
 }
 
 /**
@@ -185,9 +293,12 @@ export async function POST(request: Request) {
   if (action === "create") {
     return createCircle(body);
   }
+  if (action === "commit" || action === "start") {
+    return startRotation(body);
+  }
   if (action !== "join" && action !== "contribute") {
     return NextResponse.json(
-      { error: 'action must be "create", "join" or "contribute".' },
+      { error: 'action must be "create", "join", "contribute", "commit" or "start".' },
       { status: 400 }
     );
   }

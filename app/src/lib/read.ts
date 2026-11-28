@@ -50,6 +50,7 @@ type RawCircle = {
   current_round: number;
   round_paid: number;
   rotation: PublicKey[];
+  rotation_commitment: number[];
   next_payout_ts: Int;
   penalty_pool: Int;
   total_contributed: Int;
@@ -167,6 +168,8 @@ export type CircleSnapshot = {
   createdAt: number;
   vaultBalance: string;
   rotation: string[];
+  /** `sha256(order ‖ salt)` as hex, or "" while it is still zeroed. */
+  rotationCommitment: string;
   members: MemberView[];
   rounds: RoundView[];
   policy: PolicyView | null;
@@ -340,6 +343,7 @@ export async function loadCircle(address: string): Promise<CircleSnapshot | null
     createdAt: toNumber(raw.created_at),
     vaultBalance,
     rotation: owners,
+    rotationCommitment: Buffer.from(raw.rotation_commitment ?? []).toString("hex"),
     members,
     rounds,
     policy,
@@ -503,6 +507,7 @@ export async function listCircles(limit = 24): Promise<CircleSummary[]> {
           createdAt: toNumber(raw.created_at),
           vaultBalance: "0",
           rotation: [],
+          rotationCommitment: Buffer.from(raw.rotation_commitment ?? []).toString("hex"),
           members: [],
           rounds: [],
           policy: null,

@@ -113,6 +113,7 @@ const flat = (s) => s.replace(/\s+/g, " ").trim();
 const BUILDER_FOR = {
   createCircleAccounts: ["create_circle"],
   initPolicyAccounts: ["init_agent_policy"],
+  rotationAccounts: ["commit_rotation", "start_circle"],
   circleMemberAccounts: ["join_circle", "contribute"],
   markLateAccounts: ["mark_late"],
   payoutAccounts: ["execute_payout"],
