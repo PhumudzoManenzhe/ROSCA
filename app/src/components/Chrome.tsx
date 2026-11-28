@@ -14,11 +14,20 @@ export function Chrome({ children }: { children: React.ReactNode }) {
               rotating savings, enforced
             </span>
           </Link>
-          <nav className="flex items-center gap-4 font-mono text-[0.65rem] uppercase tracking-[0.1em] text-muted">
-            <a href={explorerProgram()} target="_blank" rel="noreferrer" className="hover:text-sand">
+          <nav className="flex items-center gap-3 font-mono text-[0.65rem] uppercase tracking-[0.1em] text-muted sm:gap-4">
+            <Link href="/circles" className="hover:text-sand">
+              circles
+            </Link>
+            <Link
+              href="/create"
+              className="rounded border border-jade/40 px-2 py-1 text-jade transition hover:bg-jade/10"
+            >
+              start
+            </Link>
+            <a href={explorerProgram()} target="_blank" rel="noreferrer" className="hidden hover:text-sand sm:inline">
               {shortAddress(PROGRAM_ID, 4)}
             </a>
-            <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-sand">
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className="hidden hover:text-sand sm:inline">
               source
             </a>
           </nav>

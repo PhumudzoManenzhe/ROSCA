@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Chrome } from "@/components/Chrome";
 import { Console } from "@/components/Console";
 import { DEMO_CIRCLE, REPO_URL, explorerProgram } from "@/lib/config";
@@ -53,18 +55,65 @@ export default async function Home() {
 
   return (
     <Chrome>
-      {/* ── hero ─────────────────────────────────────────────────────────── */}
+      {/* ── the app ──────────────────────────────────────────────────────── */}
       <section className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-[1.9rem] leading-tight tracking-tight sm:text-3xl">
+              Savings circles, enforced on chain
+            </h1>
+            <p className="mt-1.5 font-mono text-[0.6rem] uppercase tracking-[0.12em] text-muted">
+              devnet · read from program accounts · no database
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.1em]">
+            <Link
+              href="/create"
+              className="rounded-md border border-jade/50 bg-jade/10 px-3 py-2 text-jade transition hover:bg-jade/20"
+            >
+              start a circle
+            </Link>
+            <Link
+              href="/circles"
+              className="rounded-md border border-line-2 bg-surface px-3 py-2 text-sand transition hover:border-sand/40"
+            >
+              browse circles
+            </Link>
+          </div>
+        </div>
+
+        {snapshot ? (
+          <Console snapshot={snapshot} />
+        ) : (
+          <div className="card flex flex-col gap-3 p-5">
+            <p className="text-[0.95rem] leading-relaxed">No demo circle is configured for this deployment.</p>
+            <p className="font-mono text-[0.68rem] leading-relaxed text-muted">
+              That only means this build has no default address. Everything still works:{" "}
+              <Link href="/create" className="text-sand underline underline-offset-4">
+                start a circle
+              </Link>{" "}
+              or{" "}
+              <Link href="/circles" className="text-sand underline underline-offset-4">
+                browse the ones already on devnet
+              </Link>
+              .
+            </p>
+          </div>
+        )}
+      </section>
+
+      {/* ── why ──────────────────────────────────────────────────────────── */}
+      <section className="mt-16 flex flex-col gap-6">
         <div className="flex items-center gap-2">
           <span className="live-dot h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
           <span className="eyebrow">dev3pack 2026 · Solana devnet</span>
         </div>
 
-        <h1 className="max-w-2xl font-display text-[2.6rem] leading-[1.05] tracking-tight sm:text-6xl">
+        <h2 className="max-w-2xl font-display text-[2.1rem] leading-[1.08] tracking-tight sm:text-5xl">
           A stokvel that
           <br />
           cannot be cheated.
-        </h1>
+        </h2>
 
         <p className="max-w-2xl text-[1.02rem] leading-relaxed text-muted sm:text-lg">
           Eleven million South Africans put money into a savings circle every month. The collecting works. The
@@ -81,9 +130,14 @@ export default async function Home() {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[0.65rem] uppercase tracking-[0.1em]">
-          <a href="#circle" className="rounded-md border border-line-2 bg-surface px-3 py-2 text-sand hover:border-sand/40">
-            see the live circle
-          </a>
+          {snapshot ? (
+            <Link
+              href={`/circle/${snapshot.address}`}
+              className="rounded-md border border-line-2 bg-surface px-3 py-2 text-sand hover:border-sand/40"
+            >
+              open the demo circle
+            </Link>
+          ) : null}
           <a href={explorerProgram()} target="_blank" rel="noreferrer" className="text-muted hover:text-sand">
             program on explorer ↗
           </a>
@@ -104,38 +158,6 @@ export default async function Home() {
             </div>
           ))}
         </dl>
-      </section>
-
-      {/* ── live circle ──────────────────────────────────────────────────── */}
-      <section id="circle" className="mt-16 scroll-mt-20">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="eyebrow">Live on devnet</h2>
-          <span className="font-mono text-[0.6rem] text-muted">read from program accounts, no database</span>
-        </div>
-
-        {snapshot ? (
-          <Console snapshot={snapshot} />
-        ) : (
-          <div className="card flex flex-col gap-3 p-5">
-            <p className="text-[0.95rem] leading-relaxed">
-              No circle is configured for this deployment yet.
-            </p>
-            <p className="font-mono text-[0.68rem] leading-relaxed text-muted">
-              Seed one with{" "}
-              <code className="text-sand">npm run seed</code>, then set{" "}
-              <code className="text-sand">NEXT_PUBLIC_DEMO_CIRCLE</code> to its address. Everything above still works
-              without it; the console below is the only part that needs a circle.
-            </p>
-            <a
-              href={`${REPO_URL}#quickstart`}
-              target="_blank"
-              rel="noreferrer"
-              className="w-fit rounded-md border border-line-2 bg-surface-2 px-3 py-2 font-mono text-[0.68rem] uppercase tracking-[0.1em] hover:border-sand/40"
-            >
-              quickstart
-            </a>
-          </div>
-        )}
       </section>
 
       {/* ── mechanism ────────────────────────────────────────────────────── */}
