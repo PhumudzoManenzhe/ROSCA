@@ -129,10 +129,13 @@ node and the committed IDL, not rustc, so a lockfile problem cannot block it, an
 `workflow_dispatch` only because creating the same circle twice fails on an existing account.
 Pass a different `circle_id` to seed a second, independent circle.
 
-The run leaves a `demo-circle-<id>` artifact containing `seed.log` and the member keypairs. Those
-keypairs are the only secrets here — they can sign joins and contributions — so they travel as an
-artifact into an ignored directory, never as a commit. Import one into Phantom to sign as a member
-during the demo.
+The run leaves a `demo-circle-<id>` artifact containing `seed.log`, the member keypairs, and
+`.demo/agent.json`. The member keypairs are the secrets that can sign joins and contributions, so
+they travel as an artifact into an ignored directory, never as a commit. Import one into Phantom to
+sign as a member during the demo. `agent.json` is the key the circle's `AgentPolicy` names: it is
+what the deployed app needs as `AGENT_KEYPAIR`, and the only key that can act on that circle. The
+workflow generates it per run, funds it with 0.05 SOL so it can pay its own fees, and never writes
+it to the log.
 
 Then point the app at the circle it printed:
 

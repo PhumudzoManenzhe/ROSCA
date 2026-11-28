@@ -48,6 +48,28 @@ jobs:
           mkdir -p "$HOME/.config/solana"
           cp keys/devnet-deployer-keypair.json "$HOME/.config/solana/id.json"
 
+      # The policy names an agent public key, and only the holder of that key can act.
+      # Generating it here ties one circle to one policy to one key the deployment can
+      # use, and the key leaves as an artifact rather than a secret passed by hand.
+      # AGENT_KEYPAIR reaches the next step through the environment file, so the secret
+      # itself is never echoed into this log.
+      - name: Generate the agent the policy will name
+        run: |
+          set -euo pipefail
+          mkdir -p .demo
+          node -e '
+            const { join } = require("node:path");
+            const web3 = require(
+              require.resolve("@solana/web3.js", { paths: [process.cwd(), join(process.cwd(), "app")] })
+            );
+            const fs = require("node:fs");
+            const keypair = web3.Keypair.generate();
+            const secret = JSON.stringify(Array.from(keypair.secretKey));
+            fs.writeFileSync(".demo/agent.json", `${secret}\n`);
+            fs.appendFileSync(process.env.GITHUB_ENV, `AGENT_KEYPAIR=${secret}\n`);
+            console.log(`Agent ${keypair.publicKey.toBase58()} generated for this circle`);
+          '
+
       # pipefail matters: without it the exit status is tee's, and a failed seed
       # would report success with an error written into the log.
       - name: Seed a circle on devnet

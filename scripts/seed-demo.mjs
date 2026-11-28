@@ -75,6 +75,8 @@ const MEMBER_SOL = 0.02;
 const AGENT_MAX_ACTIONS = 4;
 const AGENT_EPOCH_SECS = 3_600;
 const AGENT_TTL_SECS = 7 * 24 * 3_600;
+/** The agent pays its own fees when it acts from the web app; 0.05 SOL is weeks of them. */
+const AGENT_SOL = 0.05;
 
 const CIRCLE_NAME = process.env.DEMO_NAME?.slice(0, 32) ?? "Imali demo";
 const CIRCLE_ID = Number(process.env.DEMO_CIRCLE_ID ?? 0);
@@ -268,6 +270,14 @@ async function main() {
   console.log(`Circle    ${circle.toBase58()}`);
 
   if (agent) {
+    // The agent sends its own transactions from the app, so it has to hold SOL. Top
+    // up only the shortfall: a second run against an already-funded agent is a no-op.
+    const agentTarget = Math.round(AGENT_SOL * LAMPORTS_PER_SOL);
+    const agentLamports = await connection.getBalance(agent.publicKey);
+    if (agentLamports < agentTarget) {
+      await transferSol(connection, payer, agent.publicKey, agentTarget - agentLamports);
+    }
+
     // `i64` arguments go through borsh's BNLayout, which calls `.toTwos()` on the
     // value — a plain number throws `src.toTwos is not a function` before the
     // transaction is even built. Every i64 here has to be a BN.
@@ -287,7 +297,9 @@ async function main() {
         systemProgram: SystemProgram.programId,
       })
       .rpc();
-    console.log(`Agent     ${agent.publicKey.toBase58()} (${AGENT_MAX_ACTIONS} actions/hour, 7-day expiry)`);
+    console.log(
+      `Agent     ${agent.publicKey.toBase58()} (${AGENT_MAX_ACTIONS} actions/hour, 7-day expiry, ${AGENT_SOL} SOL)`
+    );
   } else {
     console.log("Agent     none — set AGENT_KEYPAIR to register an on-chain policy");
   }
@@ -368,6 +380,10 @@ async function main() {
       "",
       `  echo NEXT_PUBLIC_DEMO_CIRCLE=${circle.toBase58()} >> app/.env.local`,
       "  npm --prefix app run dev",
+      "",
+      "For the deployed app, AGENT_KEYPAIR is the 64-byte array in the artifact's",
+      ".demo/agent.json. It is the key this policy names, so it is the only one that",
+      "can act on this circle.",
       "",
       `Member keypairs: ${secretsPath}`,
       "That file is git-ignored. Import one into Phantom to sign as a member; it is all",
