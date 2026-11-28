@@ -4,20 +4,20 @@
 
 ```
 Program ID          : 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk   (deployed on devnet)
-Stablecoin mint     : created per deployment by `npm run seed`
-Live demo (web)     : <VERCEL_URL>         <!-- replace after first deploy -->
-Demo video          : <YOUTUBE_URL>        <!-- replace before submitting -->
+Live demo (web)     : https://rosca-git-main-phumudzo-manenzhe.vercel.app
+Live circle         : 7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq   (three members, round 0 staked)
+Treasurer agent     : 8LcN1yzHWQoj8FwzWGhYEdK5UK8qh4WBcBedU1D4WUub   (bounded by an AgentPolicy account)
+Demo video          : <VIDEO_URL>          <!-- the one deliverable no script can produce -->
 IDL                 : ./idl/imali_circles.json
 ```
 
-> **Status:** on devnet. The program is live at
+> **Status:** live on devnet. The program is at
 > [6fQ3y…KfYWk](https://explorer.solana.com/address/6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk?cluster=devnet),
-> built and deployed by `.github/workflows/program.yml` on pushes to `main`. The nineteen-case
-> integration suite runs against a local validator on that same run (19 passing, 0 failing); the
-> twelve unit tests need only rustc, and the thirteenth reported is Anchor's own `test_id`. Still
-> missing, and claimed nowhere: the seeded demo circle the web app reads, the live demo URL and the
-> video. `submission.json` carries the flags that describe this, and they are the single source of
-> truth — not this paragraph.
+> deployed by `.github/workflows/program.yml` on pushes to `main`. The web client reads a seeded
+> three-member circle straight from chain state and can start, fund and join new ones from a
+> browser wallet. The nineteen-case integration suite runs in CI on every push (19 passing, 0
+> failing); the twelve unit tests need only `rustc`. `submission.json` carries the flags that
+> describe this, and they are the single source of truth — not this paragraph.
 
 ---
 
@@ -25,6 +25,7 @@ IDL                 : ./idl/imali_circles.json
 
 - [The problem](#the-problem)
 - [The solution](#the-solution)
+- [The app](#the-app)
 - [The enforcement mechanism](#the-enforcement-mechanism-one-sentence)
 - [Why Solana](#why-solana)
 - [Architecture](#architecture)
@@ -121,7 +122,9 @@ The rules here are enforced at a frequency and granularity that does not work an
 └──────────────────────────────┘   └──────────────────────────┘
 ```
 
-**Design rule:** Supabase is a cache, never the source of truth. If the indexer is down, every screen still renders from chain state.
+**Design rule:** the program is the only source of truth. There is no indexer in this build —
+every screen decodes accounts and events directly from the cluster, so there is no cache that can go
+stale and nothing to reconcile.
 
 ## On-chain design
 
@@ -156,12 +159,35 @@ The rules here are enforced at a frequency and granularity that does not work an
 
 There is **no instruction in this program that accepts a destination address**. `execute_payout` derives its recipient from `circle.rotation[circle.current_round]`. The agent's key can only *trigger* deterministic actions, and `AgentPolicy` caps how many times per epoch and when the authorisation expires. The agent is bounded on-chain, not by a backend promise.
 
+## The app
+
+The program is the product; the web client is a view of it plus the two instructions a person needs
+to act. There is no database, no session and no user record: **a wallet is the login**, and the
+program decides what that address may do.
+
+| Screen | What it does | Where the truth comes from |
+|---|---|---|
+| `/` | Opens the live circle: funding, round, vault balance, rotation, agent policy, decoded events | `Circle`, `Member`, `CreditRecord`, `AgentPolicy`, program events |
+| `/create` | Name it, price it, pick a round length — one signature creates the circle, its vault and, when the deployment holds an agent key, its `AgentPolicy` | `create_circle` + `init_agent_policy` in one transaction |
+| `/circles` | Every `Circle` on the cluster, plus the circles the connected wallet belongs to | `getProgramAccounts` filtered by discriminator; `Member` filtered by owner at offset 40 |
+| `/circle/[address]` | The same console, for any circle, by address | program accounts |
+
+Two details are worth calling out, because they are the usual way a demo quietly stops working:
+
+- **Nothing is built in the browser.** The wallet posts an address and an action; the server
+  derives every PDA against live state and returns unsigned bytes. The client cannot point a
+  contribution at a different vault, and it never holds a key that can sign for anyone but itself.
+- **A stranger can actually get in.** Creating a circle costs rent and joining transfers the first
+  contribution, so `/api/faucet` tops a wallet up with devnet SOL and mints four rounds of the
+  circle's token from the mint authority. Devnet only, one grant of each per wallet per ten
+  minutes, and the authority is the committed deployer key.
+
 ## Quickstart
 
 Requires: Rust, Solana CLI, Anchor 0.31, Node 20+.
 
 ```bash
-git clone <YOUR_REPO_URL> imali && cd imali
+git clone https://github.com/PhumudzoManenzhe/ROSCA.git imali && cd imali
 npm install
 ```
 
@@ -213,6 +239,7 @@ The app reads its configuration from `app/.env.example`:
 | `NEXT_PUBLIC_RPC_URL` | yes | cluster endpoint |
 | `NEXT_PUBLIC_DEMO_CIRCLE` | yes for the console | the circle the landing page opens |
 | `AGENT_KEYPAIR` | for the agent | server-only secret-key array; without it `/api/agent` answers 501 |
+| `FAUCET_KEYPAIR` | for the faucet | the mint authority's secret-key array; without it `/api/faucet` answers 501 |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | no | spoken terms; without them the UI uses the device voice |
 | `FIRECRAWL_API_KEY` | no | live country research; without it a committed brief is served |
 
@@ -319,9 +346,9 @@ actual runtime rather than against my reading of it:
 | 18 | turns a late fee into collectable debt once the payout is spent |
 | 19 | closes a completed circle and hands the rent back |
 
-This suite needs a Solana validator and the Anchor CLI, so its output is not
-reproduced here: it has not been run in the development environment yet. The
-command above produces it, and CI runs it on every push.
+This suite needs a Solana validator and the Anchor CLI, and CI runs it on every push
+to `main` (19 passing, 0 failing, about three minutes). The development machine has
+no validator, so the output is not reproduced here.
 
 ## Track integrations
 
@@ -344,15 +371,29 @@ without the code would be worse than not entering.
 
 ## Demo
 
-- **Video:** `<YOUTUBE_URL>`
+- **Live app:** <https://rosca-git-main-phumudzo-manenzhe.vercel.app>
+- **The circle it opens:** [`7EZ47VyJ…QMxQq`](https://explorer.solana.com/address/7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq?cluster=devnet)
+- **Video:** `<VIDEO_URL>`
 - **Transcript with timestamps:** [`docs/DEMO_TRANSCRIPT.md`](docs/DEMO_TRANSCRIPT.md)
-- **Live app:** `<VERCEL_URL>`
 
-Demo path: `npm run seed` creates a three-member circle and funds round 0 → the console shows the
-round as fully funded with the deadline counting down → the agent cranks the payout, and the
-recipient is whatever the rotation says, not whatever the caller chose → one member is marked late,
-their penalty accrues against their own future payout → the credit record updates. Every number on
-screen is decoded from an account or an event.
+The first two steps need no wallet, and that is deliberate: a reviewer who cannot install Phantom
+can still check every claim on the screen.
+
+1. **It is real.** The landing page *is* the circle — `3/3 funded`, `Round 1 of 3`, the vault
+   balance, the commit-revealed rotation, the agent's policy and its expiry. Two
+   three-member circles were seeded by CI and both are on devnet; nothing is mocked.
+2. **A second circle, by hand.** `/create` takes a name, a contribution and a round length. One
+   signature creates the circle, its vault and — because the deployment holds an agent key — its
+   `AgentPolicy`. The address it returns is the console for that circle.
+3. **Become a member.** `get devnet SOL + test USDC` funds the wallet with the fee float and four
+   rounds of the token; `join` stakes the first contribution in the same transaction that creates
+   the membership. The console re-reads the cluster and the seat count changes.
+4. **The agent cannot cheat.** `let the agent pay the next member` triggers `execute_payout`, which
+   takes no destination argument: the recipient is `rotation[current_round]` or the transaction
+   fails. The policy caps it to four actions an hour and expires after seven days, and both bounds
+   are accounts on chain, not settings in a backend.
+
+Rounds are sixty seconds, so the payout in step 4 is open immediately rather than "in a day".
 
 ## Repo layout
 
@@ -391,18 +432,18 @@ screen is decoded from an account or an event.
 - The vault authority is a PDA with no other signer, so only the program can move vault funds.
 - `mark_late` is idempotent per round (`last_marked_round`), preventing penalty spam.
 - Rotation order is commitment-verified, so the creator cannot reorder members post-hoc.
-- **Not audited, and not deployed.** This is a hackathon build intended for devnet; it must not hold real value anywhere.
+- **Not audited.** Deployed on devnet, which holds no value; it must not custody anything real.
 
 ## Roadmap
 
-1. **First** — deploy to devnet: one program, one test mint, manual close.
+1. **Done** — deployed to devnet, with two seeded circles, a live web client and a bounded agent.
 2. **Next** — idle-round vault balances routed to a lending protocol via CPI; the penalty pool becomes a member dividend.
 3. **Then** — `CreditRecord` exposed as a read-only lending oracle so external protocols can underwrite members.
 4. **Later** — circle templates per region, multi-mint support, Seeker-native client on the dApp Store.
 
 ## Team
 
-Two-person team. Program, tests and agent: *<you>*. Web client, integrations and demo: *<partner>*.
+Two-person team. Program, tests, agent and web client: *Phumudzo Manenzhe*. Second member: *<partner>*.
 
 ## License
 

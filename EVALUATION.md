@@ -54,17 +54,18 @@ submission without guessing. Each row states a claim, then the exact artifact th
 |---|---|---|
 | Project name + short description | ✅ | `README.md` header, `submission.json` |
 | Unique Solana program in Rust, any framework | ✅ Anchor | `programs/imali_circles/` |
-| Deployed at least to devnet | ⬜ pending | `submission.json` → `pre_submit_blockers` |
-| Contract deployment address in README | ⬜ | the ID is in README's header, but until the deploy runs it is only a `declare_id!` value |
+| Deployed at least to devnet | ✅ | deployed by `.github/workflows/program.yml`, upgraded in place since |
+| Contract deployment address in README | ✅ | README header, and the program answers on devnet |
 | Public GitHub repo with README + setup | ✅ | `README.md` § Quickstart |
 | Demo video under 3 minutes | ⬜ pending | `submission.json` → `pre_submit_blockers` |
-| Live demo link | ⬜ pending | `submission.json` → `pre_submit_blockers` |
+| Live demo link | ✅ | README header and `submission.json` → `links.demo_live` |
 | Open source | ✅ | `LICENSE` (MIT) |
 | Built during the hackathon | ✅ | commit history in this repo |
 
 ```
-Program ID         : 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk  (declared; not yet deployed)
-Stablecoin mint    : created per deployment by `npm run seed`
+Program ID         : 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk  (live on devnet)
+Live circle        : 7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq  (3/3 members, round 0 staked)
+Treasurer agent    : 8LcN1yzHWQoj8FwzWGhYEdK5UK8qh4WBcBedU1D4WUub  (bounded by AgentPolicy)
 ```
 
 Rows marked ⬜ are the ones that cannot be verified from the repository. They are listed in
@@ -75,7 +76,7 @@ is green before the work is done is worth nothing to whoever reads it next.
 
 Stated up front so nothing here is mistaken for an overclaim:
 
-- **Nothing is deployed, and nothing is audited.** Devnet is the target, not the current state; the stablecoin is a test mint.
+- **Nothing is audited.** Devnet is the target, which holds no value; the stablecoin is a test mint.
 - **No external yield CPI.** The vault could route idle balances to a lending protocol; the
   integration is on the roadmap, not in this build. Yield is described as future work in the README.
 - **No native Android client.** This submission is a mobile-first web app. It ships a web

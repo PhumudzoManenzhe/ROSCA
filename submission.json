@@ -76,15 +76,20 @@
     "cluster": "devnet",
     "program_id": "6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk",
     "program_id_status": "deployed on devnet by .github/workflows/program.yml; `solana program show` reports the executable owner, and keys/devnet-deployer-keypair.json holds the upgrade authority",
-    "stablecoin_mint": "created per deployment by `npm run seed`",
+    "stablecoin_mint": "C32CzFjGuwByVoP6nWk3oQ6vLhhxpbajNCYxCp4ptb59",
+    "stablecoin_mint_note": "created by `npm run seed` in CI; the mint authority is the committed devnet deployer key, which is what /api/faucet mints from",
+    "demo_circle": "7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq",
+    "demo_circle_status": "active, 3/3 members, round 0 staked, 60-second rounds so the payout is open immediately",
+    "demo_agent": "8LcN1yzHWQoj8FwzWGhYEdK5UK8qh4WBcBedU1D4WUub",
     "program_explorer": "https://explorer.solana.com/address/6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk?cluster=devnet",
+    "demo_circle_explorer": "https://explorer.solana.com/address/7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq?cluster=devnet",
     "verifiable_build": false
   },
   "links": {
     "repository": "https://github.com/PhumudzoManenzhe/ROSCA",
     "license": "MIT",
-    "demo_live": "<VERCEL_URL>",
-    "demo_video": "<YOUTUBE_URL>",
+    "demo_live": "https://rosca-git-main-phumudzo-manenzhe.vercel.app",
+    "demo_video": "<VIDEO_URL>",
     "demo_transcript": "docs/DEMO_TRANSCRIPT.md",
     "evaluation": "EVALUATION.md"
   },
@@ -124,7 +129,18 @@
       "stack": "Next.js 15 (App Router) + React 19 + Tailwind CSS v4",
       "account_reading": "BorshCoder over the committed IDL; no provider, no wallet, no indexer",
       "instruction_building": "server-side only - the browser receives a base64 unsigned transaction and never assembles an instruction",
-      "wallet": "injected provider (window.phantom?.solana ?? window.solana), ~30 lines, no adapter package"
+      "wallet": "injected provider (window.phantom?.solana ?? window.solana), ~80 lines, no adapter package; a wallet is the login and onlyIfTrusted reconnects it silently",
+      "routes": {
+        "/": "the live circle console, read from program accounts",
+        "/create": "create_circle + init_agent_policy in one signed transaction",
+        "/circles": "getProgramAccounts directory, plus the circles the connected wallet belongs to",
+        "/circle/[address]": "the same console for any circle",
+        "/api/tx": "create | join | contribute, account lists derived server-side",
+        "/api/agent": "the bounded agent signs execute_payout",
+        "/api/faucet": "devnet SOL float + four rounds of the circle token, so a stranger can join",
+        "/api/brief": "Firecrawl country context, with committed fallbacks",
+        "/api/voice": "ElevenLabs spoken terms, falling back to the device voice"
+      }
     },
     "test_command": "anchor test",
     "test_count": 19,
@@ -143,7 +159,7 @@
   },
   "team": {
     "size": 2,
-    "members": ["<you>", "<partner>"]
+    "members": ["Phumudzo Manenzhe", "<partner>"]
   },
   "disqualification_checks": {
     "note": "These are claims about the world, not about the repository, so none of them can be verified from the build. Each is false until it is true; flip it only after doing the thing.",
@@ -153,14 +169,12 @@
     "readme_cites_program_id": true,
     "program_deployed": true,
     "demo_video_present": false,
-    "live_demo_present": false,
+    "live_demo_present": true,
     "built_during_hack": true
   },
   "pre_submit_blockers": [
-    "npm run seed against the deployed program to produce a live circle, and set NEXT_PUBLIC_DEMO_CIRCLE",
-    "deploy app/ and record the URL in links.demo_live",
-    "record the demo video and set links.demo_video",
-    "replace the <you> / <partner> placeholders in team.members",
-    "once each of those is real: flip demo_video_present and live_demo_present to true"
+    "record the demo video and set links.demo_video, then flip demo_video_present",
+    "replace the <partner> placeholder in team.members",
+    "set NEXT_PUBLIC_DEMO_CIRCLE, AGENT_KEYPAIR and FAUCET_KEYPAIR in Vercel, then redeploy"
   ]
 }

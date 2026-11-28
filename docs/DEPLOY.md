@@ -137,11 +137,28 @@ what the deployed app needs as `AGENT_KEYPAIR`, and the only key that can act on
 workflow generates it per run, funds it with 0.05 SOL so it can pay its own fees, and never writes
 it to the log.
 
-Then point the app at the circle it printed:
+One trap, hit once and now guarded: `actions/upload-artifact@v4` **skips every dot-prefixed path by
+default**, so `.demo/` did not travel at all on the first successful run and the only copy of the
+agent key was discarded with the runner. The step sets `include-hidden-files: true`, and
+`if-no-files-found: error` so a repeat is a red step rather than a warning nobody reads.
+
+### Point the app at it
+
+Three variables, and the **type** matters as much as the value:
 
 ```bash
-NEXT_PUBLIC_DEMO_CIRCLE=<Circle from the run>   # in app/.env.local, or the Vercel env
+NEXT_PUBLIC_DEMO_CIRCLE=7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq   # Type = Config
+AGENT_KEYPAIR='[...]'      # Type = Secret, contents of .demo/agent.json
+FAUCET_KEYPAIR='[...]'     # Type = Secret, contents of keys/devnet-deployer-keypair.json
 ```
+
+- Vercel refuses to save a `NEXT_PUBLIC_*` name as a Secret ("Remove the public framework prefix"),
+  and a saved Secret cannot be converted in place because secrets are write-only. Delete and re-add
+  it as **Config**.
+- `NEXT_PUBLIC_*` values are inlined at **build** time, so set them before the deploy that should
+  use them. Editing an env var does not change a deployment that already built.
+- `FAUCET_KEYPAIR` is the mint authority, which the seeder sets to the payer — the committed deployer
+  key. Without it `/api/faucet` answers 501 and a stranger cannot take a seat.
 
 By hand, the same script is `npm run seed`; `RPC_URL` and `DEMO_CIRCLE_ID` override the defaults.
 
