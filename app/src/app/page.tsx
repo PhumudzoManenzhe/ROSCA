@@ -61,33 +61,87 @@ export default async function Home() {
 
   return (
     <Chrome>
-      {/* ── the app ──────────────────────────────────────────────────────── */}
+      {/* ── the pitch ────────────────────────────────────────────────────── */}
       <section className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="live-dot h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
+          <span className="eyebrow">dev3pack 2026 · Solana devnet</span>
+        </div>
+
+        <h1 className="max-w-2xl font-display text-[2.15rem] leading-[1.06] tracking-tight sm:text-[3.1rem]">
+          A stokvel that
+          <br />
+          cannot be cheated.
+        </h1>
+
+        <p className="max-w-2xl text-[1.02rem] leading-relaxed text-muted sm:text-lg">
+          Eleven million South Africans put money into a savings circle every month. The collecting works. The
+          turn-taking is what breaks: someone collects early and then stops paying, and the group argues about a
+          notebook. Imali moves the turn-taking into a Rust program on Solana.
+        </p>
+
+        <div className="card max-w-2xl border-gold/25 bg-surface-2/60 p-4">
+          <p className="eyebrow mb-2">The whole mechanism, in one sentence</p>
+          <p className="text-[0.98rem] leading-relaxed text-sand">
+            Your first contribution is your stake, and a late fee is deducted from{" "}
+            <span className="text-gold">your own future payout</span> — so defaulting always costs more than paying.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.1em]">
+          <Link
+            href="/create"
+            className="rounded-md border border-jade/50 bg-jade/10 px-3 py-2 text-jade transition hover:bg-jade/20"
+          >
+            start a circle
+          </Link>
+          <Link
+            href="/circles"
+            className="rounded-md border border-line-2 bg-surface px-3 py-2 text-sand transition hover:border-sand/40"
+          >
+            browse circles
+          </Link>
+          <a href={explorerProgram()} target="_blank" rel="noreferrer" className="px-2 py-2 text-muted hover:text-sand">
+            program on solscan ↗
+          </a>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="px-2 py-2 text-muted hover:text-sand">
+            source ↗
+          </a>
+        </div>
+
+        <dl className="grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid-cols-3">
+          {[
+            ["11 million", "South Africans in a stokvel"],
+            ["1.3 billion", "adults outside formal credit"],
+            ["0", "ways to redirect a payout"],
+          ].map(([value, label]) => (
+            <div key={label}>
+              <dt className="tnum font-display text-xl">{value}</dt>
+              <dd className="mt-0.5 font-mono text-[0.6rem] leading-relaxed text-muted">{label}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* ── the live circle ──────────────────────────────────────────────── */}
+      <section className="mt-14 flex flex-col gap-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-5">
           <div>
-            {/* The circle's own name is the hero on this page, so the standfirst
-                stays a step below it. Two serif headlines 200px apart fight. */}
-            <h1 className="font-display text-[1.45rem] leading-tight tracking-tight sm:text-[1.65rem]">
-              Savings circles, enforced on chain
-            </h1>
-            <p className="mt-1.5 font-mono text-[0.6rem] uppercase tracking-[0.12em] text-muted">
+            <span className="eyebrow">The live circle</span>
+            <p className="mt-1 font-mono text-[0.62rem] uppercase tracking-[0.12em] text-muted">
               devnet · read from program accounts · no database
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[0.65rem] uppercase tracking-[0.1em]">
+          {snapshot ? (
             <Link
-              href="/create"
-              className="rounded-md border border-jade/50 bg-jade/10 px-3 py-2 text-jade transition hover:bg-jade/20"
+              href={`/circle/${snapshot.address}`}
+              className="font-mono text-[0.65rem] uppercase tracking-[0.1em] text-sand underline decoration-line-2 underline-offset-4 hover:text-gold"
             >
-              start a circle
+              open this circle ↗
             </Link>
-            <Link
-              href="/circles"
-              className="rounded-md border border-line-2 bg-surface px-3 py-2 text-sand transition hover:border-sand/40"
-            >
-              browse circles
-            </Link>
-          </div>
+          ) : (
+            <span className="font-mono text-[0.62rem] uppercase tracking-[0.1em] text-muted">not configured</span>
+          )}
         </div>
 
         {snapshot ? (
@@ -124,64 +178,6 @@ export default async function Home() {
             </p>
           </div>
         )}
-      </section>
-
-      {/* ── why ──────────────────────────────────────────────────────────── */}
-      <section className="mt-16 flex flex-col gap-6">
-        <div className="flex items-center gap-2">
-          <span className="live-dot h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
-          <span className="eyebrow">dev3pack 2026 · Solana devnet</span>
-        </div>
-
-        <h2 className="max-w-2xl font-display text-[2.1rem] leading-[1.08] tracking-tight sm:text-5xl">
-          A stokvel that
-          <br />
-          cannot be cheated.
-        </h2>
-
-        <p className="max-w-2xl text-[1.02rem] leading-relaxed text-muted sm:text-lg">
-          Eleven million South Africans put money into a savings circle every month. The collecting works. The
-          turn-taking is what breaks: someone collects early and then stops paying, and the group argues about a
-          notebook. Imali moves the turn-taking into a Rust program on Solana.
-        </p>
-
-        <div className="card max-w-2xl border-gold/25 bg-surface-2/60 p-4">
-          <p className="eyebrow mb-2">The whole mechanism, in one sentence</p>
-          <p className="text-[0.98rem] leading-relaxed text-sand">
-            Your first contribution is your stake, and a late fee is deducted from{" "}
-            <span className="text-gold">your own future payout</span> — so defaulting always costs more than paying.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[0.65rem] uppercase tracking-[0.1em]">
-          {snapshot ? (
-            <Link
-              href={`/circle/${snapshot.address}`}
-              className="rounded-md border border-line-2 bg-surface px-3 py-2 text-sand hover:border-sand/40"
-            >
-              open the demo circle
-            </Link>
-          ) : null}
-          <a href={explorerProgram()} target="_blank" rel="noreferrer" className="text-muted hover:text-sand">
-            program on solscan ↗
-          </a>
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="text-muted hover:text-sand">
-            source ↗
-          </a>
-        </div>
-
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid-cols-3">
-          {[
-            ["11 million", "South Africans in a stokvel"],
-            ["1.3 billion", "adults outside formal credit"],
-            ["0", "ways to redirect a payout"],
-          ].map(([value, label]) => (
-            <div key={label}>
-              <dt className="tnum font-display text-xl">{value}</dt>
-              <dd className="mt-0.5 font-mono text-[0.6rem] leading-relaxed text-muted">{label}</dd>
-            </div>
-          ))}
-        </dl>
       </section>
 
       {/* ── mechanism ────────────────────────────────────────────────────── */}

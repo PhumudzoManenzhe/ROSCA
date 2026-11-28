@@ -44,7 +44,8 @@ Record generously and trim to the caption boundaries afterwards.
 
 | Roughly | Do | Hold |
 |---|---|---|
-| 0:00 | the console, top of page, nothing clicked | a slow scroll, stopping at the event feed |
+| 0:00 | the hero, top of page, nothing clicked | 5s |
+| 0:05 | one slow scroll down to **The live circle**, then rest | reach the console by 0:14 and leave it still |
 | 0:22 | nothing — let the page sit | 18s |
 | 0:40 | press **or ask what it would do, without spending an action** | 18s on the reasoning block |
 | 0:58 | press **let the agent read the round and decide** | 8s, until `paid · <signature>` and the vault drops |
@@ -88,9 +89,10 @@ Mexico, Indonesia, West Africa. What it has never had is enforcement."
 
 ### 0:28 — 0:52 · It is reading the chain
 
-**On screen:** the landing page. Hold on `3/3 funded`, `Round 1 of 3`, the vault balance, the rotation
-strip R1 R2 R3, and the agent panel with `expires` and `0/4 actions`. Scroll once to the event feed and
-stop on the decoded events. Do not open Solscan yet.
+**On screen:** the landing page opens on the headline *A stokvel that cannot be cheated*. Hold it for a
+beat, then scroll once to **The live circle**. Hold on `3/3 funded`, `Round 1 of 3`, the vault balance, the
+rotation strip R1 R2 R3, and the agent panel with `expires` and `0/4 actions`. Scroll on to the event feed
+and stop on the decoded events. Do not open Solscan yet.
 **Voiceover:** "This page is the circle. Every figure is decoded from an account on Solana — the
 funding, the vault balance, the payout order, the agent's policy and its remaining budget. There is no
 database behind it, so there is nothing that can disagree with the chain."
