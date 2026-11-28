@@ -162,6 +162,22 @@ FAUCET_KEYPAIR='[...]'     # Type = Secret, contents of keys/devnet-deployer-key
 
 By hand, the same script is `npm run seed`; `RPC_URL` and `DEMO_CIRCLE_ID` override the defaults.
 
+### Check that the three of them arrived
+
+```bash
+curl -s https://<deployment>/api/health | jq
+```
+
+`/api/health` answers one question: is this build wired to the cluster, the circle and the agent
+key that it was meant to be. It returns the program id, the RPC it is using, the current slot, the
+demo circle's status and round, the **public** half of the agent and faucet keys, and a
+`healthy` flag that is true only when the cluster answers, the circle reads and the agent key
+loaded. A 503 means at least one of those is missing, and the field that is `null` says which.
+
+This exists because the three failures look identical from the UI: a missing
+`NEXT_PUBLIC_DEMO_CIRCLE` shows "no circle configured", a stale build shows the previous circle,
+and an unreachable RPC shows neither. Here they are three different fields.
+
 ### Fund the demo wallets (only if seeding by hand)
 
 The seeder funds its own member wallets from the payer. A manual demo with different wallets needs
@@ -192,6 +208,7 @@ change to an instruction signature, or the client and the program will drift.
 - [ ] `anchor deploy` on devnet, id copied
 - [ ] `anchor keys sync` run, then grep for consistency (command above)
 - [ ] `npm run idl` committed
+- [ ] `/api/health` returns `healthy: true` on the deployment
 - [ ] mint created, funded, documented
 - [ ] 6 demo wallets funded, ATAs pre-created
 - [ ] Explorer link resolves for the program id

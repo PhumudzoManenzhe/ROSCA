@@ -138,6 +138,7 @@
         "/api/tx": "create | join | contribute, account lists derived server-side",
         "/api/agent": "the bounded agent signs execute_payout",
         "/api/faucet": "devnet SOL float + four rounds of the circle token, so a stranger can join",
+        "/api/health": "what this build is wired to - cluster, circle and the public half of both keys",
         "/api/brief": "Firecrawl country context, with committed fallbacks",
         "/api/voice": "ElevenLabs spoken terms, falling back to the device voice"
       }

@@ -9,9 +9,9 @@ video is shot to a script rather than improvised.
 
 **Every beat below must be a real transaction on the cluster shown.** Nothing is mocked, and
 nothing is described that the app cannot do. The one thing to watch: the payout beat in step 5
-consumes round 1 of the seeded circle, so if the take goes wrong, re-seed with the next
-`circle_id` and update `NEXT_PUBLIC_DEMO_CIRCLE` before shooting again. The clip already on
-devnet is the one to film first.
+consumes round 1 of the seeded circle, so if the take goes wrong, dispatch the seed workflow with
+`circle: 3` — the next free id — and update `NEXT_PUBLIC_DEMO_CIRCLE` before shooting again. The
+clip already on devnet is the one to film first.
 
 ---
 
@@ -48,7 +48,7 @@ And the payout order is a hash committed before anyone has demonstrated anything
 
 ### 1:30 — 1:55 · Becoming a member
 
-**On screen:** tap **get devnet SOL + test USDC** — `sent 0.040 SOL and test tokens · <sig>`. Tap
+**On screen:** tap **get devnet SOL + test USDC** — a fresh wallet gets `sent 0.05 SOL and test tokens`. Tap
 **join**. Wallet prompts, one signature. The seat count goes to 1 of 3 and the new member appears
 in the rotation.
 **Voiceover:** "Joining stakes the first contribution in the same transaction that creates the
