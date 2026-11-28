@@ -39,6 +39,8 @@ export function AgentPanel({
 
   const exhausted = policy ? policy.actionsUsed >= policy.maxActionsPerEpoch : false;
   const expired = policy ? Math.floor(Date.now() / 1000) > policy.expiresAt : false;
+  /** The cap and the expiry are account fields, so the UI can refuse before the program does. */
+  const blocked = exhausted || expired;
 
   /** Ask the agent to act. The server decides the account list; this only names the action. */
   async function act(action: "pay" | "mark_late") {
@@ -108,25 +110,37 @@ export function AgentPanel({
         <button
           type="button"
           onClick={() => act("pay")}
-          disabled={pending !== null || status !== "active" || !policy}
+          disabled={pending !== null || status !== "active" || !policy || blocked}
           className="w-full rounded-md border border-gold/50 bg-gold/10 px-3 py-2.5 font-mono text-[0.72rem] uppercase tracking-[0.1em] text-gold transition hover:bg-gold/20 disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-muted"
         >
           {pending === "pay"
             ? "agent signing…"
-            : status === "active"
-              ? "let the agent pay the next member"
-              : "nothing to pay yet"}
+            : status !== "active"
+              ? "nothing to pay yet"
+              : exhausted
+                ? "cap reached for this epoch"
+                : expired
+                  ? "policy expired"
+                  : "let the agent pay the next member"}
         </button>
 
         <button
           type="button"
           onClick={() => act("mark_late")}
-          disabled={pending !== null || status !== "active" || !policy}
+          disabled={pending !== null || status !== "active" || !policy || blocked}
           className="w-full rounded-md border border-line-2 bg-surface-2 px-3 py-2.5 font-mono text-[0.72rem] uppercase tracking-[0.1em] text-sand transition hover:border-sand/40 disabled:cursor-not-allowed disabled:text-muted"
         >
           {pending === "mark_late" ? "agent signing…" : "mark an unpaid member late"}
         </button>
       </div>
+
+      {blocked ? (
+        <p className="font-mono text-[0.6rem] leading-relaxed text-muted">
+          {exhausted
+            ? "The policy allows no more actions this epoch. The next epoch opens an hour after the last one was used."
+            : "The policy's seven-day authorisation has lapsed; the agent cannot act until the creator registers a new one."}
+        </p>
+      ) : null}
 
       {result?.error ? (
         <p className="rounded border border-clay/40 bg-clay/10 px-2.5 py-2 font-mono text-[0.65rem] leading-relaxed text-clay">

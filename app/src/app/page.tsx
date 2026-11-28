@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { Chrome } from "@/components/Chrome";
 import { Console } from "@/components/Console";
-import { DEMO_CIRCLE, REPO_URL, explorerProgram } from "@/lib/config";
+import { DEMO_CIRCLE, REPO_URL, explorerAddress, explorerProgram } from "@/lib/config";
 import { loadSnapshot } from "@/lib/read";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +51,7 @@ const TRACKS = [
 ];
 
 export default async function Home() {
+  const configured = Boolean(DEMO_CIRCLE);
   const snapshot = DEMO_CIRCLE ? await loadSnapshot(DEMO_CIRCLE).catch(() => null) : null;
 
   return (
@@ -86,17 +87,33 @@ export default async function Home() {
           <Console snapshot={snapshot} />
         ) : (
           <div className="card flex flex-col gap-3 p-5">
-            <p className="text-[0.95rem] leading-relaxed">No demo circle is configured for this deployment.</p>
+            <p className="text-[0.95rem] leading-relaxed">
+              {configured ? "The circle did not answer." : "No demo circle is configured for this deployment."}
+            </p>
             <p className="font-mono text-[0.68rem] leading-relaxed text-muted">
-              That only means this build has no default address. Everything still works:{" "}
-              <Link href="/create" className="text-sand underline underline-offset-4">
-                start a circle
-              </Link>{" "}
-              or{" "}
-              <Link href="/circles" className="text-sand underline underline-offset-4">
-                browse the ones already on devnet
-              </Link>
-              .
+              {configured ? (
+                <>
+                  This build is pointed at <span className="text-sand">{DEMO_CIRCLE}</span>, but the read came back
+                  empty. The public devnet RPC throttles account reads, and a throttled read is indistinguishable from
+                  a missing account. Reload; if it stays empty, open it directly on{" "}
+                  <a href={explorerAddress(DEMO_CIRCLE)} target="_blank" rel="noreferrer" className="text-sand underline underline-offset-4">
+                    Explorer
+                  </a>
+                  .
+                </>
+              ) : (
+                <>
+                  That only means this build has no default address. Everything still works:{" "}
+                  <Link href="/create" className="text-sand underline underline-offset-4">
+                    start a circle
+                  </Link>{" "}
+                  or{" "}
+                  <Link href="/circles" className="text-sand underline underline-offset-4">
+                    browse the ones already on devnet
+                  </Link>
+                  .
+                </>
+              )}
             </p>
           </div>
         )}
