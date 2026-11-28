@@ -161,8 +161,8 @@ There is **no instruction in this program that accepts a destination address**. 
 
 ## The app
 
-The program is the product; the web client is a view of it plus the two instructions a person needs
-to act. There is no database, no session and no user record: **a wallet is the login**, and the
+The program is the product; the web client is a view of it plus the six instructions only a person
+can sign. There is no database, no session and no user record: **a wallet is the login**, and the
 program decides what that address may do.
 
 | Screen | What it does | Where the truth comes from |
@@ -171,6 +171,11 @@ program decides what that address may do.
 | `/create` | Name it, price it, pick a round length — one signature creates the circle, its vault and, when the deployment holds an agent key, its `AgentPolicy` | `create_circle` + `init_agent_policy` in one transaction |
 | `/circles` | Every `Circle` on the cluster, plus the circles the connected wallet belongs to | `getProgramAccounts` filtered by discriminator; `Member` filtered by owner at offset 40 |
 | `/circle/[address]` | The same console, for any circle, by address — and, while the circle is still forming, the creator's start panel | program accounts; `commit_rotation` then `start_circle` |
+
+Eight of the ten instructions have a caller in the client. The two that do not are `settle_debt`
+and `close_circle`: a member who was paid before going late owes a fee the app cannot yet take, and
+no circle can be tidied away from here. Both are in the program and covered by the test suite; they
+are listed here rather than left for a reader to discover.
 
 Two details are worth calling out, because they are the usual way a demo quietly stops working:
 
