@@ -100,6 +100,13 @@ jobs:
       - name: Suite matches the IDL
         run: npm run test:suite
 
+      # The same check for the half of the client the suite cannot reach. The app
+      # assembles its own instruction payloads at request time - method name in a
+      # string, accounts by hand - so neither the compiler nor a local run can
+      # catch a mismatch. This reads those call sites against the same IDL.
+      - name: App builders match the IDL
+        run: npm run test:ix
+
       # The same idea in the other direction: the committed IDL is read against the
       # Rust source, and the account layouts against the sizes in constants.rs. This
       # is what a hand-maintained IDL cannot be trusted without.

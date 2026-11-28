@@ -129,6 +129,29 @@ export async function POST(request: Request) {
     );
   }
 
+  /*
+   * A policy names one agent, and this deployment holds one key. The directory
+   * lists every circle on the cluster, so a visitor can press these buttons on
+   * a circle that was seeded by an earlier run whose key no longer exists.
+   *
+   * Passing that policy through would surface an opaque signature error. Saying
+   * it plainly is both more useful and more honest: the cap is scoped to a
+   * single named assistant, which is precisely the property being demonstrated.
+   */
+  if (snapshot.policy && snapshot.policy.agent !== agent.publicKey.toBase58()) {
+    const named = snapshot.policy.agent;
+    return NextResponse.json(
+      {
+        error: "agent_not_authorised",
+        message:
+          `This circle's policy names a different agent (${named.slice(0, 4)}…${named.slice(-4)}), ` +
+          "so this deployment cannot act on it. That is the scope working: one agent, one circle, " +
+          "no shared authority. The featured circle on the home page is the one wired to this key.",
+      },
+      { status: 409 }
+    );
+  }
+
   const policyAddress = snapshot.policy ? policyPda(circle) : null;
 
   try {

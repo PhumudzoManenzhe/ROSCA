@@ -12,6 +12,7 @@
     "idl": "node scripts/publish-idl.mjs",
     "idl:check": "node scripts/synth-idl.mjs",
     "test:suite": "node scripts/check-suite.mjs",
+    "test:ix": "node scripts/check-app-ix.mjs",
     "test:toolchain": "node scripts/check-sbf-editions.mjs",
     "seed": "node scripts/seed-demo.mjs",
     "build": "anchor build",
