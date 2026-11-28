@@ -34,7 +34,44 @@ the decide button while setting up.
 
 ---
 
-## The cut
+## The silent cut (no narration)
+
+Use this if the video will not have a voiceover. It is not the narrated cut with the audio removed —
+without a voice to carry the argument the text has to, so the beats are shorter and the caption track
+does the explaining. Target 2:28, exactly the length of [`docs/demo-captions.srt`](demo-captions.srt).
+
+Record generously and trim to the caption boundaries afterwards.
+
+| Roughly | Do | Hold |
+|---|---|---|
+| 0:00 | the console, top of page, nothing clicked | a slow scroll, stopping at the event feed |
+| 0:22 | nothing — let the page sit | 18s |
+| 0:40 | press **or ask what it would do, without spending an action** | 18s on the reasoning block |
+| 0:58 | press **let the agent read the round and decide** | 8s, until `paid · <signature>` and the vault drops |
+| 1:06 | click the signature, land on Solscan, hold | 17s |
+| 1:23 | back, press **preview** immediately | 9s on `waits · round 1` |
+| 1:32 | you may stop here and start a second clip | — |
+| 1:40 | press **preview**, then the **gold** button | 12s, until the counter reads `2/4` |
+| 1:52 | the event feed and the member's row | 36s |
+
+**Two editing rules.** Cutting the sixty-second wait with a jump and the caption *"One minute later, the
+same button"* is honest — you are cutting time, not changing state, and the round number and vault
+balance must be visibly identical either side of the cut. Cutting across the payout itself is not: the
+viewer has to see the `paid` line arrive in one continuous shot, because that is the claim the video is
+making.
+
+**The captions must be visible, not optional.** Two ways:
+
+1. **Clipchamp** (bundled with Windows 11): New video → import the recording → add **Text** for each cue
+   from `demo-captions.srt` → **Export** at 1080p. About ten minutes for sixteen cues.
+2. **YouTube only**: upload unlisted, then Studio → *Subtitles* → *Add* → *Upload file* → the `.srt`.
+   Fastest, but captions are off by default — if you take this route, the submission text must say
+   *"the demo is captioned; enable subtitles"*, because a silent video nobody switched captions on for
+   is worse than no video at all.
+
+---
+
+## The cut (narrated)
 
 ### 0:00 — 0:15 · The notebook
 
