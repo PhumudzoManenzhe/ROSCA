@@ -3,8 +3,8 @@ import Link from "next/link";
 
 import { Chrome } from "@/components/Chrome";
 import { MyCircles } from "@/components/MyCircles";
-import { MINT_DECIMALS, MINT_SYMBOL } from "@/lib/config";
-import { listCircles } from "@/lib/read";
+import { DEMO_CIRCLE, MINT_DECIMALS, MINT_SYMBOL } from "@/lib/config";
+import { listCircles, loadCircle, toSummary } from "@/lib/read";
 
 /**
  * The directory.
@@ -31,7 +31,17 @@ const STATUS: Record<string, string> = {
 };
 
 export default async function CirclesPage() {
-  const circles = await listCircles();
+  const listed = await listCircles();
+
+  // The directory is a `getProgramAccounts` query, and public devnet throttles those.
+  // A throttled query and an empty cluster look identical from here, so the circle
+  // this deployment was configured with is fetched by address and shown regardless:
+  // the page can be incomplete about the cluster, but never blank about the product.
+  const featured = DEMO_CIRCLE ? await loadCircle(DEMO_CIRCLE).catch(() => null) : null;
+  const circles =
+    featured && !listed.some((circle) => circle.address === featured.address)
+      ? [toSummary(featured), ...listed]
+      : listed;
 
   return (
     <Chrome>

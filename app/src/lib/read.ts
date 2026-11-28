@@ -444,7 +444,7 @@ export type CircleSummary = {
   createdAt: number;
 };
 
-const toSummary = (snapshot: CircleSnapshot): CircleSummary => ({
+export const toSummary = (snapshot: CircleSnapshot): CircleSummary => ({
   address: snapshot.address,
   name: snapshot.name,
   status: snapshot.status,
