@@ -81,8 +81,8 @@
     "demo_circle": "7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq",
     "demo_circle_status": "active, 3/3 members, round 0 staked, 60-second rounds so the payout is open immediately",
     "demo_agent": "8LcN1yzHWQoj8FwzWGhYEdK5UK8qh4WBcBedU1D4WUub",
-    "program_explorer": "https://explorer.solana.com/address/6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk?cluster=devnet",
-    "demo_circle_explorer": "https://explorer.solana.com/address/7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq?cluster=devnet",
+    "program_explorer": "https://solscan.io/account/6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk?cluster=devnet",
+    "demo_circle_explorer": "https://solscan.io/account/7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq?cluster=devnet",
     "verifiable_build": false
   },
   "links": {

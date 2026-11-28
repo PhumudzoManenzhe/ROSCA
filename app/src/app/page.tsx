@@ -65,7 +65,9 @@ export default async function Home() {
       <section className="flex flex-col gap-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-[1.9rem] leading-tight tracking-tight sm:text-3xl">
+            {/* The circle's own name is the hero on this page, so the standfirst
+                stays a step below it. Two serif headlines 200px apart fight. */}
+            <h1 className="font-display text-[1.45rem] leading-tight tracking-tight sm:text-[1.65rem]">
               Savings circles, enforced on chain
             </h1>
             <p className="mt-1.5 font-mono text-[0.6rem] uppercase tracking-[0.12em] text-muted">
@@ -161,7 +163,7 @@ export default async function Home() {
             </Link>
           ) : null}
           <a href={explorerProgram()} target="_blank" rel="noreferrer" className="text-muted hover:text-sand">
-            program on explorer ↗
+            program on solscan ↗
           </a>
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="text-muted hover:text-sand">
             source ↗

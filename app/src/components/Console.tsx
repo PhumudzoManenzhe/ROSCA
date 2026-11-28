@@ -193,7 +193,7 @@ export function Console({ snapshot, showAgent = true }: { snapshot: CircleSnapsh
         </ol>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
         {/* rotation table */}
         <div className="card overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
@@ -275,11 +275,21 @@ export function Console({ snapshot, showAgent = true }: { snapshot: CircleSnapsh
       <div className="card overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <span className="eyebrow">On-chain events</span>
-          <span className="font-mono text-[0.65rem] text-muted">decoded from program logs</span>
+          <span className={`font-mono text-[0.65rem] ${snapshot.eventsUnread ? "text-clay" : "text-muted"}`}>
+            {snapshot.eventsUnread ? "the cluster refused this read" : "decoded from program logs"}
+          </span>
         </div>
         {snapshot.events.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted">
-            No events indexed yet. Every state change emits one; the feed fills as the circle runs.
+            {snapshot.eventsUnread ? (
+              <>
+                The cluster did not answer, so this feed is <span className="text-sand">unknown</span> rather than
+                empty. The public devnet RPC throttles <code className="font-mono text-[0.72rem]">getSignaturesForAddress</code>{" "}
+                hardest of all, and it picks the first page load to do it. Reload.
+              </>
+            ) : (
+              "No events yet. Every state change emits one; the feed fills as the circle runs."
+            )}
           </p>
         ) : (
           <ol className="divide-y divide-line">

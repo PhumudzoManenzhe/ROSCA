@@ -174,6 +174,11 @@ export type CircleSnapshot = {
   rounds: RoundView[];
   policy: PolicyView | null;
   events: EventView[];
+  /**
+   * True when the cluster refused the event read. An empty feed is then not
+   * evidence of an empty history, and the console must not say it is.
+   */
+  eventsUnread: boolean;
 };
 
 let cached: Connection | null = null;
@@ -348,6 +353,7 @@ export async function loadCircle(address: string): Promise<CircleSnapshot | null
     rounds,
     policy,
     events: [],
+    eventsUnread: false,
   };
 }
 
@@ -370,22 +376,43 @@ function coerce(value: unknown): string | number | boolean | null {
   return null;
 }
 
-/** Events are the history; accounts are the present. The UI shows both. */
+/**
+ * A feed, plus whether the cluster actually answered.
+ *
+ * `unread` exists because an empty array is ambiguous: it is what a circle with
+ * no history looks like, and it is also what the public devnet RPC returns when
+ * it throttles getSignaturesForAddress. This console used to print "no events
+ * yet" for both, which read as an inert product on a circle that already had
+ * seven transactions behind it. Asked once more, then admitted.
+ */
+export type EventFeed = { events: EventView[]; unread: boolean };
+
 export async function loadEvents(
   circleAddress: string,
   limit = 6
-): Promise<EventView[]> {
+): Promise<EventFeed> {
   const connection = getConnection();
   let key: PublicKey;
   try {
     key = new PublicKey(circleAddress);
   } catch {
-    return [];
+    return { events: [], unread: false };
   }
 
-  const signatures = await connection
-    .getSignaturesForAddress(key, { limit })
-    .catch(() => []);
+  // getSignaturesForAddress is the most aggressively throttled method on the
+  // public devnet RPC, and it fails on exactly the first load a visitor sees.
+  let signatures: { signature: string }[] = [];
+  let unread = false;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      signatures = await connection.getSignaturesForAddress(key, { limit });
+      unread = false;
+      break;
+    } catch {
+      unread = true;
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
 
   const transactions = await Promise.all(
     signatures.map((entry) =>
@@ -426,14 +453,19 @@ export async function loadEvents(
     }
   }
 
-  return events.slice(0, 12);
+  // Every transaction read coming back null is throttling, not six missing
+  // transactions: a signature we were told about must resolve to something.
+  if (signatures.length > 0 && transactions.every((tx) => tx === null)) unread = true;
+
+  return { events: events.slice(0, 12), unread };
 }
 
 export async function loadSnapshot(address: string): Promise<CircleSnapshot | null> {
   const snapshot = await loadCircle(address);
   if (!snapshot) return null;
-  const events = await loadEvents(address).catch(() => []);
-  return { ...snapshot, events };
+  // A throw here means we do not know, which is different from "nothing happened".
+  const feed = await loadEvents(address).catch(() => ({ events: [], unread: true }));
+  return { ...snapshot, events: feed.events, eventsUnread: feed.unread };
 }
 
 /** The fields a directory row needs — a snapshot carries far more than a list does. */
@@ -512,6 +544,7 @@ export async function listCircles(limit = 24): Promise<CircleSummary[]> {
           rounds: [],
           policy: null,
           events: [],
+          eventsUnread: false,
         })
       );
     } catch {

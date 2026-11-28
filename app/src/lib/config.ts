@@ -26,6 +26,14 @@ export const REPO_URL = "https://github.com/PhumudzoManenzhe/ROSCA";
 
 const clusterParam = CLUSTER === "mainnet-beta" ? "" : `?cluster=${CLUSTER}`;
 
-export const explorerAddress = (address: string) => `https://explorer.solana.com/address/${address}${clusterParam}`;
-export const explorerTx = (signature: string) => `https://explorer.solana.com/tx/${signature}${clusterParam}`;
+/**
+ * Solscan, not explorer.solana.com.
+ *
+ * The official explorer is a heavy single-page app whose only data source is the
+ * public devnet RPC, and when that RPC throttles it spins without ever showing an
+ * error - which it did, repeatedly, on the machine that built this. Solscan runs
+ * its own indexer, so a receipt opens the first time it is clicked.
+ */
+export const explorerAddress = (address: string) => `https://solscan.io/account/${address}${clusterParam}`;
+export const explorerTx = (signature: string) => `https://solscan.io/tx/${signature}${clusterParam}`;
 export const explorerProgram = () => explorerAddress(PROGRAM_ID);
