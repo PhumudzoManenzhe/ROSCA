@@ -82,23 +82,25 @@ instruction list. Come back.
 **Voiceover:** "One transaction, on a program anyone can read, with an instruction that has no payee
 field. The circle's own accounts are the record — which is why next month's argument cannot happen."
 
-### 1:42 — 2:02 · It refuses what the program permits
+### 1:42 — 1:58 · It will not pay early
 
-The round has just advanced, so its deadline is a minute out. Wait for the countdown, then press
-**"or ask what it would do"** again.
-**On screen:** the block returns `waits · round 1` — "Round 1 is open for another 38s. Nothing is late
-yet, and the program rejects a payout before the deadline."
-**Voiceover:** "And now the part that is not a rule in the contract. The program would let it release
-an under-funded round the moment grace expires — giving that money away is one instruction. The agent
-declines, because paying advances the round and every unpaid share for it is forfeited for good.
-Waiting costs the recipient time. Paying costs them money."
+Press **"or ask what it would do"** *immediately* — the new round's deadline is still a minute away, so
+the agent is not yet allowed to do anything but wait.
+**On screen:** the block returns `waits · round 1` — "Round 1 is open for another 41s. Nothing is late
+and the program rejects a payout before the deadline."
+**Voiceover:** "The round has advanced and it will not touch it, because the clock says it is too early.
+This is the same agent that just paid — the rule is in the state, not in a schedule."
 
-### 2:02 — 2:22 · The fee is arithmetic, not a threat
+### 1:58 — 2:22 · The clock changes its answer
 
-**On screen:** press **"mark late"** (under *or instruct it directly*). The chain accepts it: the event
-reads the penalty accrued, and the agent's counter ticks to `2/4`.
-**Voiceover:** "A miss is recorded against that member's own future payout, not against the group's.
-Nobody is ever inside a circle with nothing at risk, and there is no collateral and no credit check —
+Let the countdown reach zero. Press **"or ask what it would do"** again — the same button, the same
+circle, a different question's answer.
+**On screen:** the block now reads `marks a member late · round 1`, naming a member **whose payout is
+still ahead of them**. Then press **"let the agent read the round and decide"** — the chain accepts it,
+the event reads the penalty accrued, and the agent's counter ticks to `2/4`.
+**Voiceover:** "One minute later, same button, different decision — because the state changed, not the
+program. It picks a member whose payout is still ahead of them, so the fee comes out of money they have
+not collected yet. Nothing is at risk but their own future payout. No collateral, no credit check, and
 defaulting always costs more than paying."
 
 ### 2:22 — 2:35 · End card
