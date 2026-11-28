@@ -36,7 +36,7 @@ export function JoinPanel({
   const [error, setError] = useState<string | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
   const [funding, setFunding] = useState(false);
-  const [funded, setFunded] = useState<string | null>(null);
+  const [funded, setFunded] = useState<{ signature: string | null; detail: string } | null>(null);
 
   async function sign(action: "join" | "contribute") {
     const provider = getProvider();
@@ -84,13 +84,33 @@ export function JoinPanel({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ wallet: address, circle }),
       });
-      const payload = (await response.json()) as { signature?: string; already?: boolean; error?: string; message?: string };
+      const payload = (await response.json()) as {
+        signature?: string;
+        already?: boolean;
+        sol?: string;
+        tokens?: string;
+        error?: string;
+        message?: string;
+      };
 
       if (!response.ok) {
         setError(payload.error ?? "The faucet refused.");
         return;
       }
-      setFunded(payload.already ? "already funded" : (payload.signature ?? "funded"));
+
+      // The grant is two things now: the fee float a wallet needs to send anything
+      // at all, and the circle's token it needs to take a seat.
+      const granted = [
+        payload.sol ? `${payload.sol} SOL` : null,
+        payload.tokens && !payload.already ? "test tokens" : null,
+      ].filter((part): part is string => part !== null);
+
+      setFunded({
+        signature: payload.signature ?? null,
+        detail: granted.length
+          ? granted.join(" and ")
+          : (payload.message ?? "This wallet already holds enough."),
+      });
       window.setTimeout(() => router.refresh(), 2000);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message.split("\n")[0] : "The faucet could not be reached.");
@@ -172,22 +192,26 @@ export function JoinPanel({
               disabled={funding}
               className="w-full rounded-md border border-line-2 bg-surface px-3 py-2 font-mono text-[0.62rem] uppercase tracking-[0.1em] text-muted transition hover:border-sand/40 hover:text-sand disabled:opacity-50"
             >
-              {funding ? "minting devnet tokens…" : `get test ${symbol} for four rounds`}
+              {funding ? "sending devnet funds…" : `get devnet SOL + test ${symbol}`}
             </button>
           ) : null}
 
           {funded ? (
             <p className="rounded border border-jade/40 bg-jade/10 px-2.5 py-2 font-mono text-[0.62rem] leading-relaxed text-jade">
-              {funded === "already funded" ? (
-                "This wallet already holds enough for four rounds."
-              ) : (
+              {funded.signature ? `sent ${funded.detail}` : funded.detail}
+              {funded.signature ? (
                 <>
-                  funded ·{" "}
-                  <a href={explorerTx(funded)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                    {shortAddress(funded, 6)}
+                  {" · "}
+                  <a
+                    href={explorerTx(funded.signature)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2"
+                  >
+                    {shortAddress(funded.signature, 6)}
                   </a>
                 </>
-              )}
+              ) : null}
             </p>
           ) : null}
         </>

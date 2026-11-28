@@ -32,6 +32,49 @@ export function CreateCircle() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
+  const [funding, setFunding] = useState(false);
+  const [funded, setFunded] = useState<string | null>(null);
+
+  /**
+   * Rent for the circle and its vault comes out of the creator's own purse, so a
+   * wallet holding no SOL cannot start anything however willing it is. This is the
+   * one thing the deployment can hand over, and it hands over only the float.
+   */
+  async function fund() {
+    const creator = address ?? (await connect());
+    if (!creator) return;
+
+    setFunding(true);
+    setError(null);
+    setFunded(null);
+    try {
+      const response = await fetch("/api/faucet", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ wallet: creator }),
+      });
+      const payload = (await response.json()) as {
+        signature?: string;
+        sol?: string;
+        error?: string;
+        message?: string;
+      };
+
+      if (!response.ok) {
+        setError(payload.error ?? "The faucet refused.");
+        return;
+      }
+      setFunded(
+        payload.signature
+          ? `sent ${payload.sol ?? "devnet"} SOL · ${payload.signature.slice(0, 8)}…`
+          : (payload.message ?? "This wallet already holds enough SOL.")
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message.split("\n")[0] : "The faucet could not be reached.");
+    } finally {
+      setFunding(false);
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -78,7 +121,11 @@ export function CreateCircle() {
       router.push(`/circle/${payload.circle}`);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "The wallet rejected the transaction.";
-      setError(message.split("\n")[0]);
+      setError(
+        /insufficient|no record of a prior credit|0x1\b/i.test(message)
+          ? "This wallet has no devnet SOL for rent and fees. Use the button below, then try again."
+          : message.split("\n")[0]
+      );
     } finally {
       setPending(false);
     }
@@ -180,6 +227,21 @@ export function CreateCircle() {
       >
         {pending ? "signing…" : address ? "create the circle" : "connect wallet and create"}
       </button>
+
+      <button
+        type="button"
+        onClick={fund}
+        disabled={funding}
+        className="rounded-md border border-line-2 bg-surface px-3 py-2 font-mono text-[0.62rem] uppercase tracking-[0.1em] text-muted transition hover:border-sand/40 hover:text-sand disabled:opacity-50"
+      >
+        {funding ? "sending devnet SOL…" : "get devnet SOL for rent and fees"}
+      </button>
+
+      {funded ? (
+        <p className="rounded border border-jade/40 bg-jade/10 px-2.5 py-2 font-mono text-[0.65rem] leading-relaxed text-jade">
+          {funded}
+        </p>
+      ) : null}
 
       {error || walletError ? (
         <p className="rounded border border-clay/40 bg-clay/10 px-2.5 py-2 font-mono text-[0.65rem] leading-relaxed text-clay">
