@@ -3,7 +3,7 @@ import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { Connection, PublicKey } from "@solana/web3.js";
 
 import idlJson from "../../../idl/imali_circles.json";
-import { RPC_URL } from "./config";
+import { RPC_URL, PROGRAM_ID } from "./config";
 import { creditPda, memberPda, policyPda, vaultPda } from "./pdas";
 
 /**
@@ -18,6 +18,9 @@ export const idl = idlJson as unknown as Idl;
 
 /** One coder for the whole process — building it parses every layout in the IDL. */
 export const coder = new BorshCoder(idl);
+
+/** The program the IDL describes, as a key rather than the string that config carries. */
+const PROGRAM_KEY = new PublicKey(PROGRAM_ID);
 
 /*
  * Everything below decodes the IDL exactly as `anchor build` emits it: snake_case
@@ -427,4 +430,138 @@ export async function loadSnapshot(address: string): Promise<CircleSnapshot | nu
   if (!snapshot) return null;
   const events = await loadEvents(address).catch(() => []);
   return { ...snapshot, events };
+}
+
+/** The fields a directory row needs — a snapshot carries far more than a list does. */
+export type CircleSummary = {
+  address: string;
+  name: string;
+  status: CircleSnapshot["status"];
+  contribution: string;
+  memberCount: number;
+  maxMembers: number;
+  currentRound: number;
+  createdAt: number;
+};
+
+const toSummary = (snapshot: CircleSnapshot): CircleSummary => ({
+  address: snapshot.address,
+  name: snapshot.name,
+  status: snapshot.status,
+  contribution: snapshot.contribution,
+  memberCount: snapshot.memberCount,
+  maxMembers: snapshot.maxMembers,
+  currentRound: snapshot.currentRound,
+  createdAt: snapshot.createdAt,
+});
+
+/**
+ * Every circle the program knows about.
+ *
+ * The discriminator filter is what keeps this bounded: the cluster returns only
+ * Circle accounts rather than every member, vault and policy that shares the program
+ * id. Public devnet rate-limits `getProgramAccounts`, so an empty result here means
+ * "ask again", never "no circles exist" — the callers say so rather than claiming
+ * the directory is empty.
+ */
+export async function listCircles(limit = 24): Promise<CircleSummary[]> {
+  let discriminator: string;
+  try {
+    discriminator = coder.accounts.memcmp("Circle");
+  } catch {
+    return [];
+  }
+
+  const accounts = await getConnection()
+    .getProgramAccounts(PROGRAM_KEY, { filters: [{ memcmp: { offset: 0, bytes: discriminator } }] })
+    .catch(() => []);
+
+  const summaries: CircleSummary[] = [];
+  for (const { pubkey, account } of accounts) {
+    try {
+      const raw = coder.accounts.decode("Circle", account.data) as RawCircle;
+      summaries.push(
+        toSummary({
+          address: pubkey.toBase58(),
+          creator: raw.creator.toBase58(),
+          mint: raw.mint.toBase58(),
+          vault: "",
+          name: raw.name,
+          status: toStatus(raw.status),
+          contribution: toStringInt(raw.contribution),
+          periodSecs: toNumber(raw.period_secs),
+          graceSecs: toNumber(raw.grace_secs),
+          lateFeeBps: raw.late_fee_bps,
+          maxMembers: raw.max_members,
+          memberCount: raw.member_count,
+          currentRound: raw.current_round,
+          roundPaid: raw.round_paid,
+          nextPayoutTs: toNumber(raw.next_payout_ts),
+          penaltyPool: toStringInt(raw.penalty_pool),
+          totalContributed: toStringInt(raw.total_contributed),
+          totalPaidOut: toStringInt(raw.total_paid_out),
+          createdAt: toNumber(raw.created_at),
+          vaultBalance: "0",
+          rotation: [],
+          members: [],
+          rounds: [],
+          policy: null,
+          events: [],
+        })
+      );
+    } catch {
+      // A Circle that will not decode is not a Circle; skip it rather than fail the page.
+    }
+  }
+
+  summaries.sort((a, b) => b.createdAt - a.createdAt);
+  return summaries.slice(0, limit);
+}
+
+/**
+ * The circles one wallet belongs to.
+ *
+ * A membership is a `Member` account whose owner field is the wallet, so the filter
+ * is two memcmps: the Member discriminator, then the owner at `8 + 32` (past the
+ * discriminator and the `circle` key). Nothing is indexed; the cluster answers.
+ */
+export async function loadMyCircles(owner: string, limit = 8): Promise<CircleSummary[]> {
+  let ownerKey: PublicKey;
+  try {
+    ownerKey = new PublicKey(owner);
+  } catch {
+    return [];
+  }
+
+  let discriminator: string;
+  try {
+    discriminator = coder.accounts.memcmp("Member");
+  } catch {
+    return [];
+  }
+
+  const accounts = await getConnection()
+    .getProgramAccounts(PROGRAM_KEY, {
+      filters: [
+        { memcmp: { offset: 0, bytes: discriminator } },
+        { memcmp: { offset: 40, bytes: ownerKey.toBase58() } },
+      ],
+    })
+    .catch(() => []);
+
+  const addresses = new Set<string>();
+  for (const { account } of accounts) {
+    try {
+      const member = coder.accounts.decode("Member", account.data) as RawMember;
+      addresses.add(member.circle.toBase58());
+    } catch {
+      // Skip anything that does not decode as a Member.
+    }
+  }
+
+  const snapshots = await Promise.all(
+    [...addresses].slice(0, limit).map((address) => loadCircle(address).catch(() => null))
+  );
+
+  return snapshots.filter((snapshot): snapshot is CircleSnapshot => snapshot !== null).map(toSummary);
 }

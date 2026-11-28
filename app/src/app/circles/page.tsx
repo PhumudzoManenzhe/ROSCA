@@ -1,0 +1,104 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { Chrome } from "@/components/Chrome";
+import { MyCircles } from "@/components/MyCircles";
+import { MINT_DECIMALS, MINT_SYMBOL } from "@/lib/config";
+import { listCircles } from "@/lib/read";
+
+/**
+ * The directory.
+ *
+ * Read with `getProgramAccounts` and a discriminator filter, so it lists what the
+ * program actually holds rather than what a database remembers. Public devnet
+ * rate-limits that call, hence the wording of the empty state: it cannot distinguish
+ * "nothing exists" from "try again", so it does not pretend to.
+ */
+
+export const metadata: Metadata = { title: "Circles · Imali" };
+export const dynamic = "force-dynamic";
+
+const money = (base: string) =>
+  (Number(base) / 10 ** MINT_DECIMALS).toLocaleString("en-ZA", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+const STATUS: Record<string, string> = {
+  forming: "border-gold/40 text-gold",
+  active: "border-jade/40 text-jade",
+  completed: "border-line-2 text-muted",
+};
+
+export default async function CirclesPage() {
+  const circles = await listCircles();
+
+  return (
+    <Chrome>
+      <div className="flex flex-col gap-5">
+        <header className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">Directory</p>
+            <h1 className="mt-2 font-display text-3xl leading-tight tracking-tight sm:text-4xl">Circles on this cluster</h1>
+            <p className="mt-2 max-w-xl text-[0.9rem] leading-relaxed text-muted">
+              Every row is a <span className="text-sand">Circle</span> account on devnet. Nothing here is stored by the
+              app: the list is a query against the program.
+            </p>
+          </div>
+          <Link
+            href="/create"
+            className="rounded-md border border-jade/50 bg-jade/10 px-3 py-2 font-mono text-[0.68rem] uppercase tracking-[0.1em] text-jade transition hover:bg-jade/20"
+          >
+            start a circle
+          </Link>
+        </header>
+
+        <MyCircles />
+
+        {circles.length === 0 ? (
+          <div className="card flex flex-col gap-3 p-5">
+            <p className="text-[0.95rem]">No circles came back.</p>
+            <p className="font-mono text-[0.68rem] leading-relaxed text-muted">
+              Either none exist on this cluster or the public RPC throttled the lookup — it cannot be told apart from
+              here. Reload to ask again, or start one yourself.
+            </p>
+            <Link href="/circles" className="w-fit font-mono text-[0.65rem] uppercase tracking-[0.1em] text-sand underline underline-offset-4">
+              reload
+            </Link>
+          </div>
+        ) : (
+          <ul className="divide-y divide-line border-y border-line">
+            {circles.map((circle) => (
+              <li key={circle.address}>
+                <Link
+                  href={`/circle/${circle.address}`}
+                  className="flex flex-col gap-1.5 py-3 transition hover:bg-surface/60 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-2"
+                >
+                  <span className="flex items-baseline gap-3">
+                    <span className="text-[0.95rem]">{circle.name}</span>
+                    <span
+                      className={`rounded border px-1.5 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.1em] ${
+                        STATUS[circle.status] ?? STATUS.completed
+                      }`}
+                    >
+                      {circle.status}
+                    </span>
+                  </span>
+                  <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-mono text-[0.62rem] text-muted">
+                    <span className="tnum">
+                      {money(circle.contribution)} {MINT_SYMBOL}
+                    </span>
+                    <span className="tnum">
+                      {circle.memberCount}/{circle.maxMembers} seats
+                    </span>
+                    <span className="tnum">round {circle.currentRound + 1}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Chrome>
+  );
+}
