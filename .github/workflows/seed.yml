@@ -93,6 +93,12 @@ jobs:
       # The keypairs are what let a person sign as a member in Phantom for the
       # demo. They live in a git-ignored directory and travel as an artifact, not
       # as a commit.
+      #
+      # include-hidden-files is not optional: upload-artifact@v4 skips every
+      # dot-prefixed path by default, so `.demo/` did not travel at all on the
+      # first successful run and the only copy of the agent key was discarded
+      # with the runner. The failure was a warning, which is why it went unseen;
+      # `error` now turns any repeat into a red step instead.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -100,4 +106,5 @@ jobs:
           path: |
             seed.log
             .demo/
-          if-no-files-found: warn
+          include-hidden-files: true
+          if-no-files-found: error
