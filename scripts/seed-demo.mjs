@@ -130,8 +130,8 @@ const memberPda = (circle, owner) => pda([Buffer.from("member"), circle.toBuffer
 const creditPda = (owner) => pda([Buffer.from("credit"), owner.toBuffer()]);
 const policyPda = (circle) => pda([Buffer.from("policy"), circle.toBuffer()]);
 
-const ata = (mint, owner) =>
-  spl.getAssociatedTokenAddressSync(mint, owner, false, spl.TOKEN_PROGRAM_ID);
+const ata = (mint, owner, allowOwnerOffCurve = false) =>
+  spl.getAssociatedTokenAddressSync(mint, owner, allowOwnerOffCurve, spl.TOKEN_PROGRAM_ID);
 
 /** sha256(order || salt) — the digest `start_circle` recomputes on chain. */
 const commitmentFor = (order, salt) =>
@@ -298,7 +298,9 @@ async function main() {
 
   const circle = circlePda(payer.publicKey, CIRCLE_ID);
   const vaultAuthority = vaultAuthorityPda(circle);
-  const vault = ata(mint, vaultAuthority);
+  // The vault is owned by a PDA, which is off the ed25519 curve. The derivation
+  // refuses that by default, so the flag is not optional here.
+  const vault = ata(mint, vaultAuthority, true);
 
   await sendWithRetry("create_circle", () => program.methods
     .createCircle(

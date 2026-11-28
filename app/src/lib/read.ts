@@ -193,9 +193,14 @@ const toNumber = (value: Int | number | undefined | null): number =>
 const toStringInt = (value: Int | undefined | null): string =>
   value ? value.toString() : "0";
 
-/** Address of the vault: the associated token account of the `["vault", circle]` PDA. */
+/**
+ * Address of the vault: the associated token account of the `["vault", circle]` PDA.
+ * That owner is off the ed25519 curve, and `getAssociatedTokenAddressSync` rejects
+ * such an owner unless told to allow it — this is the same derivation the program
+ * performs on chain, which has no curve check.
+ */
 export const vaultAddress = (circle: PublicKey | string, mint: PublicKey | string): PublicKey =>
-  getAssociatedTokenAddressSync(new PublicKey(mint), vaultPda(circle));
+  getAssociatedTokenAddressSync(new PublicKey(mint), vaultPda(circle), true);
 
 export async function loadCircle(address: string): Promise<CircleSnapshot | null> {
   const connection = getConnection();

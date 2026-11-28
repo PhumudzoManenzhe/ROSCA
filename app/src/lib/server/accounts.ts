@@ -16,8 +16,14 @@ import { ASSOCIATED_TOKEN_PROGRAM_ID, SYSTEM_PROGRAM, TOKEN_PROGRAM_ID } from ".
  * sites from drifting apart.
  */
 
+/**
+ * The vault's owner is the `["vault", circle]` PDA, which is off the ed25519 curve.
+ * `getAssociatedTokenAddressSync` rejects an off-curve owner unless told to allow
+ * it, so without the flag this throws `TokenOwnerOffCurveError` before any request
+ * reaches the cluster.
+ */
 export const vaultAta = (mint: PublicKey, circle: PublicKey): PublicKey =>
-  getAssociatedTokenAddressSync(mint, vaultPda(circle));
+  getAssociatedTokenAddressSync(mint, vaultPda(circle), true);
 
 export const memberAta = (mint: PublicKey, wallet: PublicKey): PublicKey =>
   getAssociatedTokenAddressSync(mint, wallet);
