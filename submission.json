@@ -161,8 +161,9 @@
     "language_agent": "ElevenLabs speaks the terms and the late notice; Firecrawl supplies the country's inflation and remittance context that the terms are sized against."
   },
   "team": {
-    "size": 2,
-    "members": ["Phumudzo Manenzhe", "<partner>"]
+    "size": 1,
+    "members": ["Phumudzo Manenzhe"],
+    "team_note": "Solo. Program, tests, agent server and web client were built by one person during the hackathon; there is no second member to name."
   },
   "disqualification_checks": {
     "note": "These are claims about the world, not about the repository, so none of them can be verified from the build. Each is false until it is true; flip it only after doing the thing.",
@@ -176,7 +177,6 @@
     "built_during_hack": true
   },
   "pre_submit_blockers": [
-    "record the demo video and set links.demo_video, then flip demo_video_present",
-    "replace the <partner> placeholder in team.members"
+    "record the demo video and set links.demo_video, then flip demo_video_present"
   ]
 }

@@ -471,7 +471,7 @@ Rounds are sixty seconds, so the payout in step 4 is open immediately rather tha
 
 ## Team
 
-Two-person team. Program, tests, agent and web client: *Phumudzo Manenzhe*. Second member: *<partner>*.
+Solo build. Rust program, 31 tests, the agent server and the web client: *Phumudzo Manenzhe*.
 
 ## License
 
