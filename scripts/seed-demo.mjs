@@ -256,17 +256,12 @@ async function main() {
   const sol = await ensureFunded(connection, payer);
   console.log(`Balance   ${sol.toFixed(4)} SOL`);
 
-  const wallet = {
-    publicKey: payer.publicKey,
-    signTransaction: async (transaction) => {
-      transaction.sign(payer);
-      return transaction;
-    },
-    signAllTransactions: async (transactions) => {
-      for (const transaction of transactions) transaction.sign(payer);
-      return transactions;
-    },
-  };
+  // Anchor partial-signs the extra signers first, then hands the transaction to
+  // the wallet. web3's `Transaction.sign()` *replaces* the signature array, so a
+  // hand-rolled wallet built on it silently drops those partial signatures and
+  // `serialize()` fails with "Missing signature" — which is what a join did. Use
+  // anchor.Wallet, whose `signTransaction` partial-signs and so adds to them.
+  const wallet = new anchor.Wallet(payer);
 
   const provider = new anchor.AnchorProvider(connection, wallet, { commitment: "confirmed" });
   anchor.setProvider(provider);
