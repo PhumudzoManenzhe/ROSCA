@@ -156,6 +156,59 @@ async function transferSol(connection, from, to, lamports) {
   await connection.confirmTransaction(signature, "confirmed");
 }
 
+/** Opened once by `main`, so a failed send can be asked for its program log. */
+let activeConnection = null;
+
+/**
+ * Devnet's public endpoint throttles bursts, and this script sends a dozen
+ * transactions back to back. Every send below is `init`-guarded or status-guarded
+ * on chain, so a replay is rejected rather than applied twice — retrying a
+ * transport failure cannot double-spend.
+ */
+async function sendWithRetry(label, send, attempts = 4) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await send();
+    } catch (error) {
+      const text = `${error?.message ?? error} ${(error?.logs ?? []).join(" ")}`;
+      const transient =
+        /429|too many requests|rate limit|50[234]|timed out|timeout|blockhash|node is behind|econnreset|fetch failed/i.test(
+          text
+        );
+      if (!transient || attempt >= attempts) throw error;
+
+      const wait = 500 * 2 ** attempt;
+      console.warn(
+        `${label}  ${text.trim().split("\n")[0].slice(0, 90)}; retrying in ${wait}ms (${attempt}/${attempts})`
+      );
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+}
+
+/**
+ * Anchor keeps the program log outside `message`, and the log is the only place
+ * that says which constraint failed.
+ */
+async function explain(error) {
+  if (!(error instanceof Error)) return String(error);
+
+  const parts = [`${error.name}: ${error.message || "(no message)"}`];
+
+  let logs = error.logs ?? error.cause?.logs;
+  if (!Array.isArray(logs) && typeof error.getLogs === "function" && activeConnection) {
+    logs = await error.getLogs(activeConnection).catch(() => null);
+  }
+  if (Array.isArray(logs) && logs.length) parts.push(logs.join("\n"));
+
+  if (error.cause && error.cause !== error) {
+    parts.push(`cause: ${error.cause.message ?? String(error.cause)}`);
+  }
+  if (error.stack) parts.push(error.stack);
+
+  return parts.join("\n");
+}
+
 async function ensureFunded(connection, payer) {
   const balance = await connection.getBalance(payer.publicKey);
   const minimum = 0.15 * LAMPORTS_PER_SOL;
@@ -192,10 +245,12 @@ async function ensureFunded(connection, payer) {
 
 async function main() {
   const connection = new Connection(RPC_URL, { commitment: "confirmed" });
+  activeConnection = connection;
   const { payer, path } = loadPayer();
   const agent = loadAgent();
 
   console.log(`Cluster   ${RPC_URL}`);
+  console.log(`Program   ${PROGRAM_ID.toBase58()}`);
   console.log(`Payer     ${payer.publicKey.toBase58()}  (${path})`);
 
   const sol = await ensureFunded(connection, payer);
@@ -245,7 +300,7 @@ async function main() {
   const vaultAuthority = vaultAuthorityPda(circle);
   const vault = ata(mint, vaultAuthority);
 
-  await program.methods
+  await sendWithRetry("create_circle", () => program.methods
     .createCircle(
       new BN(CIRCLE_ID),
       CIRCLE_NAME,
@@ -265,7 +320,7 @@ async function main() {
       tokenProgram: spl.TOKEN_PROGRAM_ID,
       associatedTokenProgram: spl.ASSOCIATED_TOKEN_PROGRAM_ID,
     })
-    .rpc();
+    .rpc());
 
   console.log(`Circle    ${circle.toBase58()}`);
 
@@ -281,7 +336,7 @@ async function main() {
     // `i64` arguments go through borsh's BNLayout, which calls `.toTwos()` on the
     // value — a plain number throws `src.toTwos is not a function` before the
     // transaction is even built. Every i64 here has to be a BN.
-    await program.methods
+    await sendWithRetry("init_agent_policy", () => program.methods
       .initAgentPolicy(
         AGENT_MAX_ACTIONS,
         new BN(AGENT_EPOCH_SECS),
@@ -296,7 +351,7 @@ async function main() {
         policy: policyPda(circle),
         systemProgram: SystemProgram.programId,
       })
-      .rpc();
+      .rpc());
     console.log(
       `Agent     ${agent.publicKey.toBase58()} (${AGENT_MAX_ACTIONS} actions/hour, 7-day expiry, ${AGENT_SOL} SOL)`
     );
@@ -307,7 +362,7 @@ async function main() {
   // Joining transfers the round-0 contribution as stake, so three joins fund
   // round 0 completely. Nothing else is needed to make the round payable.
   for (const member of members) {
-    await program.methods
+    await sendWithRetry("join_circle", () => program.methods
       .joinCircle()
       .accounts({
         memberWallet: member.publicKey,
@@ -322,7 +377,7 @@ async function main() {
         systemProgram: SystemProgram.programId,
       })
       .signers([member])
-      .rpc();
+      .rpc());
   }
   console.log(`Staked    round 0 funded by all ${members.length} members`);
 
@@ -332,15 +387,15 @@ async function main() {
   const order = members.map((member) => member.publicKey);
   const salt = createHash("sha256").update(`${circle.toBase58()}:${Date.now()}`).digest();
 
-  await program.methods
+  await sendWithRetry("commit_rotation", () => program.methods
     .commitRotation(commitmentFor(order, salt))
     .accounts({ creator: payer.publicKey, circle })
-    .rpc();
+    .rpc());
 
-  await program.methods
+  await sendWithRetry("start_circle", () => program.methods
     .startCircle(order, Array.from(salt))
     .accounts({ creator: payer.publicKey, circle })
-    .rpc();
+    .rpc());
 
   const account = await program.account.circle.fetch(circle);
   const opensAt = new Date(Number(account.nextPayoutTs.toString()) * 1_000);
@@ -393,7 +448,10 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error(`\n${error instanceof Error ? error.message : error}\n`);
-  process.exit(1);
+main().catch(async (error) => {
+  console.error(`\n${await explain(error)}\n`);
+  // Not process.exit(): stdout and stderr are pipes under `tee`, and exiting on
+  // the spot drops the write that has not flushed. That is how the first CI run
+  // reported exit code 1 with no message at all.
+  process.exitCode = 1;
 });

@@ -86,7 +86,7 @@ jobs:
           {
             echo "### Demo circle ${{ inputs.circle_id }}"
             echo '```'
-            grep -E '^(Cluster|Payer|Balance|Mint|Circle|Members|Staked|Agent)[[:space:]]' seed.log || true
+            grep -E '^(Cluster|Program|Payer|Balance|Mint|Circle|Members|Staked|Agent)[[:space:]]' seed.log || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
