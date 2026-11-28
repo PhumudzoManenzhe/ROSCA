@@ -96,7 +96,7 @@
   "technical": {
     "language": "Rust",
     "framework": "Anchor",
-    "anchor_version": "0.31.3",
+    "anchor_version": "0.31.3, the version Cargo.lock resolves anchor-lang and anchor-spl to; Cargo.toml declares 0.31.1 with a caret and CI pins the CLI at 0.31.1",
     "instructions": [
       "create_circle",
       "join_circle",
@@ -146,6 +146,7 @@
     "test_count": 19,
     "unit_test_command": "cargo test -p imali_circles --lib",
     "unit_test_count": 12,
+    "instruction_harness": "npm run test:ix - scripts/check-app-ix.mjs reads the app's five account builders and six buildInstruction() call sites against idl/imali_circles.json, with no validator and no network, because the create path is exercised by no local run",
     "unit_tests_passing": true,
     "anchor_test_passing": true,
     "test_note": "Two layers. The 12 unit tests need only rustc - no validator, no SBF toolchain - and CI executes them on every push (13 reported, the extra being Anchor's own test_id). The 19 cases in tests/imali_circles.ts are what `anchor test` drives against a local validator, and CI runs them on every push: 19 passing, 0 failing, about 3 minutes.",

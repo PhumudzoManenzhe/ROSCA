@@ -295,6 +295,25 @@ account keys. It cannot know whether the program behaves — that is the next la
 it runs in a second, and it catches the mistakes that would otherwise be found twenty minutes
 into a CI build.
 
+### The app's builders, checked against the same IDL
+
+```bash
+npm run test:ix
+```
+
+The suite drives the program through Anchor's generated client, where the method name, the
+accounts and the argument list are all checked by TypeScript. The app cannot use that client:
+it builds payloads at request time from a method name held in a string, against accounts
+assembled by hand in `app/src/lib/server/accounts.ts`. None of those three facts is checked by
+the compiler, and the create path is exercised by no local run — this machine cannot reach
+devnet, and no browser test creates a circle.
+
+`scripts/check-app-ix.mjs` closes that gap. It reads the five builders and the six
+`buildInstruction()` call sites against the committed IDL, and fails on a missing account, an
+extra account, a wrong argument count, a `u64` passed as a JavaScript number, or an optional
+account that is not declared last. Optional accounts are the subtle one: Anchor resolves an
+absent optional by running out of keys, so anything declared after one is skipped in silence.
+
 ### The lockfile, checked against the SBF compiler
 
 ```bash
@@ -413,6 +432,8 @@ Rounds are sixty seconds, so the payout in step 4 is open immediately rather tha
 ├── scripts/
 │   ├── synth-idl.mjs           # checks the IDL against the source + account sizes
 │   ├── publish-idl.mjs         # copies `anchor build` output into idl/ and types/
+│   ├── check-suite.mjs         # agrees the test suite's calls with the IDL
+│   ├── check-app-ix.mjs        # agrees the app's builders with the same IDL
 │   └── seed-demo.mjs           # seeds a running circle on a live cluster
 ├── app/                        # Next.js 15 web client
 │   └── src/
