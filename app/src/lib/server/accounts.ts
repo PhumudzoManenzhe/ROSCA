@@ -4,7 +4,7 @@ import {
 } from "@solana/spl-token";
 import { PublicKey, type TransactionInstruction } from "@solana/web3.js";
 
-import { creditPda, memberPda, vaultPda } from "@/lib/pdas";
+import { creditPda, circlePda, memberPda, policyPda, vaultPda } from "@/lib/pdas";
 
 import { ASSOCIATED_TOKEN_PROGRAM_ID, SYSTEM_PROGRAM, TOKEN_PROGRAM_ID } from "./program";
 
@@ -48,6 +48,38 @@ export const ensureAta = (
     owner,
     mint
   );
+
+/**
+ * The account bundle for `create_circle`.
+ *
+ * The vault is `init` inside the program, so its address is passed but nothing is
+ * created here — a second create would fail. `vault_authority` is the `[vault,
+ * circle]` PDA, which is what makes the vault unreachable by any key holder.
+ */
+export function createCircleAccounts(creator: PublicKey, mint: PublicKey, circleId: bigint | number) {
+  const circle = circlePda(creator, circleId);
+  return {
+    creator,
+    mint,
+    circle,
+    vaultAuthority: vaultPda(circle),
+    vault: vaultAta(mint, circle),
+    systemProgram: SYSTEM_PROGRAM,
+    tokenProgram: TOKEN_PROGRAM_ID,
+    associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+  };
+}
+
+/** The account bundle for `init_agent_policy`, which the circle's creator signs. */
+export function initPolicyAccounts(creator: PublicKey, circle: PublicKey, agent: PublicKey) {
+  return {
+    creator,
+    circle,
+    agent,
+    policy: policyPda(circle),
+    systemProgram: SYSTEM_PROGRAM,
+  };
+}
 
 export type CircleMemberAccounts = {
   memberWallet: PublicKey;
