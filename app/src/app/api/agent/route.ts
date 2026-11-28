@@ -3,8 +3,10 @@ import { NextResponse } from "next/server";
 
 import { payoutAccounts, markLateAccounts, ensureAta } from "@/lib/server/accounts";
 import { buildInstruction, keypairFromEnv, sendWithSigner } from "@/lib/server/program";
+import { decide, type AgentDecision, type DecisionInput } from "@/lib/agent/decide";
 import { policyPda } from "@/lib/pdas";
 import { coder, getConnection, loadCircle } from "@/lib/read";
+import type { CircleSnapshot } from "@/lib/read";
 
 /**
  * The treasurer agent, acting on its own authority.
@@ -89,6 +91,75 @@ async function emittedEvent(signature: string, name: string): Promise<Record<str
   return null;
 }
 
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+/**
+ * Narrow a circle to the facts the decision actually depends on.
+ *
+ * Not the whole `CircleSnapshot`, on purpose: `decide` takes a dependency-free
+ * input shape, which is what lets scripts/check-agent-decisions.mjs exercise the
+ * judgement with no cluster, no Next runtime and no wallet.
+ */
+function toDecisionInput(snapshot: CircleSnapshot, now: number): DecisionInput {
+  return {
+    now,
+    status: snapshot.status,
+    currentRound: snapshot.currentRound,
+    memberCount: snapshot.memberCount,
+    roundPaid: snapshot.roundPaid,
+    nextPayoutTs: snapshot.nextPayoutTs,
+    graceSecs: snapshot.graceSecs,
+    rotation: snapshot.rotation,
+    members: snapshot.members.map((member) => ({
+      owner: member.owner,
+      paidThisRound: member.paidThisRound,
+      markedLateThisRound: member.markedLateThisRound,
+      hasReceived: member.hasReceived,
+    })),
+    policy: snapshot.policy
+      ? {
+          actionsUsed: snapshot.policy.actionsUsed,
+          maxActionsPerEpoch: snapshot.policy.maxActionsPerEpoch,
+          epochStart: snapshot.policy.epochStart,
+          epochLen: snapshot.policy.epochLen,
+          expiresAt: snapshot.policy.expiresAt,
+          allowPayout: snapshot.policy.allowPayout,
+          allowMarkLate: snapshot.policy.allowMarkLate,
+        }
+      : null,
+  };
+}
+
+/**
+ * The agent's plan, without spending an action on it.
+ *
+ * A payout is a real transaction against a three-round demo, and a reviewer
+ * working through a list of links should be able to read the reasoning without
+ * consuming it. This is one RPC read, signs nothing, and moves nothing.
+ */
+export async function GET(request: Request) {
+  const address = new URL(request.url).searchParams.get("circle");
+  if (!address) {
+    return NextResponse.json({ message: "Add ?circle=<address>." }, { status: 400 });
+  }
+
+  const snapshot = await loadCircle(address).catch(() => null);
+  if (!snapshot) {
+    return NextResponse.json({ message: "That circle does not exist on this cluster." }, { status: 404 });
+  }
+
+  const agent = keypairFromEnv("AGENT_KEYPAIR");
+  return NextResponse.json(
+    {
+      decided: decide(toDecisionInput(snapshot, nowSeconds())),
+      agent: agent?.publicKey.toBase58() ?? null,
+      namedByPolicy: snapshot.policy?.agent ?? null,
+      roundsLeft: Math.max(0, snapshot.memberCount - snapshot.currentRound),
+    },
+    { headers: { "cache-control": "no-store" } }
+  );
+}
+
 export async function POST(request: Request) {
   const agent = keypairFromEnv("AGENT_KEYPAIR");
   if (!agent) {
@@ -116,7 +187,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "Send { circle: <address> }." }, { status: 400 });
   }
 
-  const action = body.action === "mark_late" ? "mark_late" : "pay";
+  /*
+   * Three ways in. An explicit `pay` or `mark_late` is an order from the panel, and
+   * the agent carries it out — worth keeping, because a judge may want to watch one
+   * specific thing happen. Anything else, including no action field at all, means:
+   * read the round and decide. That is the default now, because an agent that only
+   * moves when someone presses the button marked "pay" is a switch with a signature.
+   */
+  const order = body.action === "pay" || body.action === "mark_late" ? body.action : null;
 
   const snapshot = await loadCircle(circle.toBase58());
   if (!snapshot) {
@@ -154,6 +232,22 @@ export async function POST(request: Request) {
 
   const policyAddress = snapshot.policy ? policyPda(circle) : null;
 
+  /*
+   * Only now, with the round in hand, does the agent choose. An explicit order
+   * short-circuits it; otherwise the whole decision hangs on state read a moment
+   * ago and re-checked by the program.
+   */
+  const decided: AgentDecision | null = order ? null : decide(toDecisionInput(snapshot, nowSeconds()));
+
+  if (decided && decided.kind !== "act") {
+    // Not an error. Declining is the mandate doing its job, and the reason is the
+    // most interesting thing this endpoint produces.
+    return NextResponse.json({ agent: agent.publicKey.toBase58(), decided }, { status: 200 });
+  }
+
+  const action: "pay" | "mark_late" =
+    decided && decided.kind === "act" ? decided.action : (order as "pay" | "mark_late");
+
   try {
     let instruction;
     let target: string;
@@ -180,12 +274,15 @@ export async function POST(request: Request) {
         .filter((member) => !member.paidThisRound && !member.markedLateThisRound)
         .sort((a, b) => Number(b.owner === recipient) - Number(a.owner === recipient));
 
-      const chosen = body.target ? overdue.find((member) => member.owner === body.target) : overdue[0];
+      // The agent named a member; an explicit order can name one too. Either way the
+      // program re-checks that they are unpaid and unmarked for this round.
+      const wanted = decided && decided.kind === "act" ? decided.target : body.target;
+      const chosen = wanted ? overdue.find((member) => member.owner === wanted) : overdue[0];
 
       if (!chosen) {
         return NextResponse.json(
           {
-            message: body.target
+            message: wanted
               ? "That member has either paid for this round or already been marked late."
               : "Everyone has paid for this round, so there is nobody to mark.",
           },
@@ -219,6 +316,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       action,
+      decided,
       signature,
       round: snapshot.currentRound,
       target,

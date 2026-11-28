@@ -159,6 +159,27 @@ stale and nothing to reconcile.
 
 There is **no instruction in this program that accepts a destination address**. `execute_payout` derives its recipient from `circle.rotation[circle.current_round]`. The agent's key can only *trigger* deterministic actions, and `AgentPolicy` caps how many times per epoch and when the authorisation expires. The agent is bounded on-chain, not by a backend promise.
 
+### What the agent decides
+
+Being unable to steal is not the same as being useful. Handed a round, the agent reads it and picks the
+one action its mandate permits that moves the circle furthest toward being settled.
+`app/src/lib/agent/decide.ts` is a pure function of chain state, so two readers of the same round get the
+same answer and it can be tested without a validator.
+
+| Situation | What it does | Why |
+|---|---|---|
+| Before the deadline | waits | nothing is late yet, and the program rejects an early payout |
+| Deadline passed, a member unpaid and unmarked | `mark_late` on that member — never one who has already collected while another is still owed a payout | a fee marked before a member collects comes out of a payout still ahead of them; marked after, it is cash debt somebody has to chase |
+| Fully funded, deadline passed | `execute_payout` | the round is settled; the recipient is derived by the program, not named by the agent |
+| Short of contributions | **declines the payout the program would permit**, and says which members it is waiting for | paying advances the round, and every unpaid share for it is forfeited the moment it lands. Waiting costs the recipient time; paying costs them money |
+| Mandate expired, or epoch budget spent | refuses, and says when the budget returns | the cap is the cap, and the budget is restored on its own when the epoch rolls |
+
+`GET /api/agent?circle=<address>` returns the plan and the reasoning without signing anything, so the
+judgement can be inspected — or filmed — without spending one of the three rounds. `POST /api/agent` with
+no `action` field lets the agent choose; `{"action":"pay"}` and `{"action":"mark_late"}` remain as manual
+overrides. The decision logic is covered offline by `npm run test:agent`: sixteen cases, including the
+payout it declines that the program would allow.
+
 ## The app
 
 The program is the product; the web client is a view of it plus the six instructions only a person
