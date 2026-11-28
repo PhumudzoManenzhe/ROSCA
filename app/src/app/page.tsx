@@ -40,6 +40,11 @@ const EVIDENCE: { claim: string; where: string; href: string }[] = [
     where: "synth-idl.mjs",
     href: `${REPO_URL}/blob/main/scripts/synth-idl.mjs`,
   },
+  {
+    claim: "The app's own instruction payloads are checked against that IDL, with no validator and no network.",
+    where: "check-app-ix.mjs",
+    href: `${REPO_URL}/blob/main/scripts/check-app-ix.mjs`,
+  },
 ];
 
 const TRACKS = [

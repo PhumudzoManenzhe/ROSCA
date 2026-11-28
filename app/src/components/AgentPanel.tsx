@@ -81,6 +81,15 @@ export function AgentPanel({
         program resolves the recipient from the rotation.
       </p>
 
+      {/*
+       * Worth saying out loud, because it is the whole argument: nothing here
+       * asks the visitor for anything. A reader with no wallet - a reviewer
+       * working through a list of links, say - can still cause a real payout.
+       */}
+      <p className="font-mono text-[0.6rem] uppercase tracking-[0.1em] text-jade">
+        no wallet needed — the agent signs with its own key
+      </p>
+
       {policy ? (
         <dl className="flex flex-col gap-1 font-mono text-[0.65rem] text-muted">
           <div className="flex justify-between gap-3">
