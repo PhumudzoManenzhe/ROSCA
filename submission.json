@@ -132,7 +132,7 @@
       "instruction_building": "server-side only - the browser receives a base64 unsigned transaction and never assembles an instruction",
       "wallet": "injected provider (window.phantom?.solana ?? window.solana), ~80 lines, no adapter package; a wallet is the login and onlyIfTrusted reconnects it silently",
       "routes": {
-        "/": "the live circle console, read from program accounts",
+        "/": "the pitch, then four live figures read from the demo circle server-side; the interactive console lives at /circle/[address]",
         "/create": "create_circle + init_agent_policy in one signed transaction",
         "/circles": "getProgramAccounts directory, plus the circles the connected wallet belongs to",
         "/circle/[address]": "the same console for any circle",
