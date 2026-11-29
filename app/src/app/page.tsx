@@ -1,8 +1,15 @@
 import Link from "next/link";
 
 import { Chrome } from "@/components/Chrome";
-import { Console } from "@/components/Console";
-import { DEMO_CIRCLE, REPO_URL, explorerAddress, explorerProgram } from "@/lib/config";
+import {
+  DEMO_CIRCLE,
+  MINT_DECIMALS,
+  MINT_SYMBOL,
+  REPO_URL,
+  explorerAddress,
+  explorerProgram,
+} from "@/lib/config";
+import { formatToken, shortAddress } from "@/lib/format";
 import { loadSnapshot } from "@/lib/read";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +61,20 @@ const TRACKS = [
   ["ElevenLabs", "Spoken terms for members who cannot read the ledger."],
   ["Firecrawl", "Local inflation and remittance costs inform the terms."],
 ];
+
+const amount = (raw: string) => formatToken(raw, MINT_DECIMALS, { maxFrac: 2, minFrac: 2 });
+
+function Figure({ label, value, unit }: { label: string; value: string; unit?: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <dt className="eyebrow">{label}</dt>
+      <dd className="tnum flex items-baseline gap-1 font-display text-2xl leading-none">
+        {value}
+        {unit ? <span className="font-mono text-[0.65rem] uppercase tracking-wide text-muted">{unit}</span> : null}
+      </dd>
+    </div>
+  );
+}
 
 export default async function Home() {
   const configured = Boolean(DEMO_CIRCLE);
@@ -125,29 +146,49 @@ export default async function Home() {
 
       {/* ── the live circle ──────────────────────────────────────────────── */}
       <section className="mt-14 flex flex-col gap-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line pt-5">
-          <div>
-            <span className="eyebrow">The live circle</span>
-            <p className="mt-1 font-mono text-[0.62rem] uppercase tracking-[0.12em] text-muted">
-              devnet · read from program accounts · no database
-            </p>
-          </div>
-          {snapshot ? (
-            <Link
-              href={`/circle/${snapshot.address}`}
-              className="font-mono text-[0.65rem] uppercase tracking-[0.1em] text-sand underline decoration-line-2 underline-offset-4 hover:text-gold"
-            >
-              open this circle ↗
-            </Link>
-          ) : (
-            <span className="font-mono text-[0.62rem] uppercase tracking-[0.1em] text-muted">not configured</span>
-          )}
+        <div className="border-t border-line pt-5">
+          <span className="eyebrow">The live circle</span>
+          <p className="mt-1 font-mono text-[0.62rem] uppercase tracking-[0.12em] text-muted">
+            devnet · read from program accounts · no database
+          </p>
         </div>
 
         {snapshot ? (
-          <Console snapshot={snapshot} />
+          <>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-line py-5 sm:grid-cols-4">
+              <Figure
+                label="This round"
+                value={`${snapshot.roundPaid}/${snapshot.memberCount}`}
+                unit="funded"
+              />
+              <Figure label="In the vault" value={amount(snapshot.vaultBalance)} unit={MINT_SYMBOL} />
+              <Figure
+                label="Round"
+                value={`${snapshot.currentRound + 1}/${snapshot.memberCount}`}
+                unit={snapshot.status === "active" ? "running" : snapshot.status}
+              />
+              <Figure
+                label="Agent budget"
+                value={snapshot.policy ? `${snapshot.policy.actionsUsed}/${snapshot.policy.maxActionsPerEpoch}` : "—"}
+                unit={snapshot.policy ? "actions" : "no policy"}
+              />
+            </dl>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="max-w-xl font-mono text-[0.65rem] leading-relaxed text-muted">
+                {snapshot.name}, at {shortAddress(snapshot.address, 5)}. Every figure above was decoded from that
+                account just now. Open it to read the rotation, the event feed, and to press the agent's buttons
+                yourself.
+              </p>
+              <Link
+                href={`/circle/${snapshot.address}`}
+                className="rounded-md border border-gold/40 bg-gold/10 px-3 py-2 font-mono text-[0.65rem] uppercase tracking-[0.1em] text-gold transition hover:bg-gold/20"
+              >
+                open the live circle ↗
+              </Link>
+            </div>
+          </>
         ) : (
-          <div className="card flex flex-col gap-3 p-5">
+          <div className="card flex flex-col gap-2 p-5">
             <p className="text-[0.95rem] leading-relaxed">
               {configured ? "The circle did not answer." : "No demo circle is configured for this deployment."}
             </p>
@@ -155,22 +196,18 @@ export default async function Home() {
               {configured ? (
                 <>
                   This build is pointed at <span className="text-sand">{DEMO_CIRCLE}</span>, but the read came back
-                  empty. The public devnet RPC throttles account reads, and a throttled read is indistinguishable from
-                  a missing account. Reload; if it stays empty, open it directly on{" "}
+                  empty. The public devnet RPC throttles account reads, and a throttled read looks like a missing
+                  account. Reload, or{" "}
                   <a href={explorerAddress(DEMO_CIRCLE)} target="_blank" rel="noreferrer" className="text-sand underline underline-offset-4">
-                    Explorer
+                    read it on Solscan
                   </a>
                   .
                 </>
               ) : (
                 <>
                   That only means this build has no default address. Everything still works:{" "}
-                  <Link href="/create" className="text-sand underline underline-offset-4">
-                    start a circle
-                  </Link>{" "}
-                  or{" "}
                   <Link href="/circles" className="text-sand underline underline-offset-4">
-                    browse the ones already on devnet
+                    browse the circles already on devnet
                   </Link>
                   .
                 </>

@@ -45,9 +45,10 @@ Record generously and trim to the caption boundaries afterwards.
 | Roughly | Do | Hold |
 |---|---|---|
 | 0:00 | the hero, top of page, nothing clicked | 5s |
-| 0:05 | one slow scroll down to **The live circle**, then rest | reach the console by 0:14 and leave it still |
-| 0:22 | nothing — let the page sit | 18s |
-| 0:40 | press **or ask what it would do, without spending an action** | 18s on the reasoning block |
+| 0:05 | one slow scroll down to **The live circle** strip | 12s — the four figures do the talking |
+| 0:17 | nothing — let the page sit on the figures | 25s |
+| 0:42 | click **open the live circle ↗**; the circle page loads at its top | 6s, then scroll until the agent panel is in frame |
+| 0:48 | press **or ask what it would do, without spending an action** | 10s on the reasoning block |
 | 0:58 | press **let the agent read the round and decide** | 8s, until `paid · <signature>` and the vault drops |
 | 1:06 | click the signature, land on Solscan, hold | 17s |
 | 1:23 | back, press **preview** immediately | 9s on `waits · round 1` |
@@ -90,9 +91,13 @@ Mexico, Indonesia, West Africa. What it has never had is enforcement."
 ### 0:28 — 0:52 · It is reading the chain
 
 **On screen:** the landing page opens on the headline *A stokvel that cannot be cheated*. Hold it for a
-beat, then scroll once to **The live circle**. Hold on `3/3 funded`, `Round 1 of 3`, the vault balance, the
-rotation strip R1 R2 R3, and the agent panel with `expires` and `0/4 actions`. Scroll on to the event feed
-and stop on the decoded events. Do not open Solscan yet.
+beat, then scroll once to **The live circle**: four figures read live from the account — funded, in the
+vault, which round, the agent's remaining budget. Click **open the live circle ↗** and the circle page
+opens at its own top.
+
+Hold on `3/3 funded`, `Round 1 of 3`, the vault balance, the rotation strip R1 R2 R3, and scroll until
+the agent panel with `expires` and `0/4 actions` is in frame. Scroll on to the event feed and stop on the
+decoded events. Do not open Solscan yet.
 **Voiceover:** "This page is the circle. Every figure is decoded from an account on Solana — the
 funding, the vault balance, the payout order, the agent's policy and its remaining budget. There is no
 database behind it, so there is nothing that can disagree with the chain."
