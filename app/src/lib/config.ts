@@ -27,13 +27,20 @@ export const REPO_URL = "https://github.com/PhumudzoManenzhe/ROSCA";
 const clusterParam = CLUSTER === "mainnet-beta" ? "" : `?cluster=${CLUSTER}`;
 
 /**
- * Solscan, not explorer.solana.com.
+ * Receipts are served by this app, not by an explorer.
  *
- * The official explorer is a heavy single-page app whose only data source is the
- * public devnet RPC, and when that RPC throttles it spins without ever showing an
- * error - which it did, repeatedly, on the machine that built this. Solscan runs
- * its own indexer, so a receipt opens the first time it is clicked.
+ * Solscan's transaction view is a client-side app that waits on its own indexer. On
+ * devnet it spins indefinitely without ever rendering an error, which makes a receipt
+ * look like a rumour at the exact moment someone is checking whether a payout landed.
+ * /receipt/[signature] reads the same transaction from the configured RPC and decodes
+ * it with the program's own IDL, then links out to Solscan for the external view.
+ *
+ * explorer.solana.com is worse still: its only data source is the public devnet RPC,
+ * and when that throttles it hangs with no error at all.
+ *
+ * Address and program links stay on Solscan: those pages render, and an explorer is
+ * the right place to check an account this app did not create.
  */
 export const explorerAddress = (address: string) => `https://solscan.io/account/${address}${clusterParam}`;
-export const explorerTx = (signature: string) => `https://solscan.io/tx/${signature}${clusterParam}`;
+export const explorerTx = (signature: string) => `/receipt/${signature}`;
 export const explorerProgram = () => explorerAddress(PROGRAM_ID);
