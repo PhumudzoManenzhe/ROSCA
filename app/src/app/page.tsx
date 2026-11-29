@@ -14,54 +14,6 @@ import { loadSnapshot } from "@/lib/read";
 
 export const dynamic = "force-dynamic";
 
-const BLOCK = `${REPO_URL}/blob/main/programs/imali_circles/src`;
-
-const EVIDENCE: { claim: string; where: string; href: string }[] = [
-  {
-    claim: "Ten instructions, hand-written in Rust. No escrow service, no backend authority.",
-    where: "lib.rs",
-    href: `${BLOCK}/lib.rs`,
-  },
-  {
-    claim: "The payout destination is derived from state, never passed in.",
-    where: "execute_payout.rs",
-    href: `${BLOCK}/instructions/execute_payout.rs`,
-  },
-  {
-    claim: "The payout order is commit-revealed before anyone has demonstrated reliability.",
-    where: "start_circle.rs",
-    href: `${BLOCK}/instructions/start_circle.rs`,
-  },
-  {
-    claim: "The agent is bounded by an on-chain account: action caps, allowed actions, expiry.",
-    where: "state.rs",
-    href: `${BLOCK}/state.rs`,
-  },
-  {
-    claim: "Nineteen tests, covering the happy path and every failure branch the security depends on.",
-    where: "tests/imali_circles.ts",
-    href: `${REPO_URL}/blob/main/tests/imali_circles.ts`,
-  },
-  {
-    claim: "Account layouts and the committed IDL are both checked against the Rust source.",
-    where: "synth-idl.mjs",
-    href: `${REPO_URL}/blob/main/scripts/synth-idl.mjs`,
-  },
-  {
-    claim: "The app's own instruction payloads are checked against that IDL, with no validator and no network.",
-    where: "check-app-ix.mjs",
-    href: `${REPO_URL}/blob/main/scripts/check-app-ix.mjs`,
-  },
-];
-
-const TRACKS = [
-  ["Best app overall", "A complete product, not a swap screen."],
-  ["Best DeFi", "Savings credit, no collateral, no liquidations."],
-  ["Best agentic app", "An agent that can act but cannot choose the payee."],
-  ["ElevenLabs", "Spoken terms for members who cannot read the ledger."],
-  ["Firecrawl", "Local inflation and remittance costs inform the terms."],
-];
-
 const amount = (raw: string) => formatToken(raw, MINT_DECIMALS, { maxFrac: 2, minFrac: 2 });
 
 function Figure({ label, value, unit }: { label: string; value: string; unit?: string }) {
@@ -250,9 +202,14 @@ export default async function Home() {
         </div>
 
         <div className="card mt-5 overflow-hidden">
-          <div className="border-b border-line px-4 py-2.5 font-mono text-[0.62rem] text-muted">
-            programs/imali_circles/src/instructions/execute_payout.rs
-          </div>
+          <a
+            href={`${REPO_URL}/blob/main/programs/imali_circles/src/instructions/execute_payout.rs`}
+            target="_blank"
+            rel="noreferrer"
+            className="block border-b border-line px-4 py-2.5 font-mono text-[0.62rem] text-muted hover:text-sand"
+          >
+            execute_payout.rs ↗
+          </a>
           <pre className="overflow-x-auto px-4 py-3 font-mono text-[0.68rem] leading-relaxed text-sand/90">
 {`// the destination is derived, never supplied
 let expected_recipient = circle.rotation[round as usize];
@@ -265,42 +222,14 @@ let payout = distributable.saturating_sub(penalty_due);`}
         </div>
       </section>
 
-      {/* ── evidence ─────────────────────────────────────────────────────── */}
-      <section className="mt-16">
-        <h2 className="eyebrow">What a reviewer can check</h2>
-        <ul className="mt-4 divide-y divide-line border-y border-line">
-          {EVIDENCE.map((row) => (
-            <li key={row.where}>
-              <a
-                href={row.href}
-                target="_blank"
-                rel="noreferrer"
-                className="flex flex-col gap-1 py-3 transition hover:bg-surface/60 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
-              >
-                <span className="text-[0.88rem] leading-snug">{row.claim}</span>
-                <span className="shrink-0 font-mono text-[0.62rem] text-muted">{row.where}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* ── tracks ───────────────────────────────────────────────────────── */}
-      <section className="mt-16">
-        <h2 className="eyebrow">Built for more than one track</h2>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          {TRACKS.map(([name, note]) => (
-            <div key={name} className="flex items-baseline gap-3 border-t border-line pt-2">
-              <span className="w-36 shrink-0 font-mono text-[0.62rem] uppercase tracking-[0.08em] text-gold">{name}</span>
-              <span className="text-[0.8rem] leading-relaxed text-muted">{note}</span>
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 max-w-2xl font-mono text-[0.65rem] leading-relaxed text-muted">
-          Pollar and Supabase were considered and dropped rather than faked. Onboarding connects an injected wallet
-          directly, so there is no passkey flow to point at, and the console reads accounts straight from the cluster,
-          so there is no read model to hand an indexer. Claiming either without the code would be the one thing this
-          page argues against.
+      {/* ── closing ──────────────────────────────────────────────────────── */}
+      <section className="mt-16 border-t border-line pt-5">
+        <p className="max-w-2xl font-display text-xl leading-snug sm:text-2xl">
+          No escrow company. No admin key. No pause button.
+        </p>
+        <p className="mt-3 max-w-2xl text-[0.92rem] leading-relaxed text-muted">
+          The rule lives in the program, the program is public, and every circle can be read by anyone without
+          asking us for permission. That is the whole product.
         </p>
       </section>
     </Chrome>

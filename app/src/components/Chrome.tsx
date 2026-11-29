@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import { PROGRAM_ID, REPO_URL, explorerProgram } from "@/lib/config";
-import { shortAddress } from "@/lib/format";
 
 export function Chrome({ children }: { children: React.ReactNode }) {
   return (
@@ -24,9 +23,6 @@ export function Chrome({ children }: { children: React.ReactNode }) {
             >
               start
             </Link>
-            <a href={explorerProgram()} target="_blank" rel="noreferrer" className="hidden hover:text-sand sm:inline">
-              {shortAddress(PROGRAM_ID, 4)}
-            </a>
             <a href={REPO_URL} target="_blank" rel="noreferrer" className="hidden hover:text-sand sm:inline">
               source
             </a>
