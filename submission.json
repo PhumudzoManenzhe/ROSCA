@@ -78,11 +78,11 @@
     "program_id_status": "deployed on devnet by .github/workflows/program.yml; `solana program show` reports the executable owner, and keys/devnet-deployer-keypair.json holds the upgrade authority",
     "stablecoin_mint": "C32CzFjGuwByVoP6nWk3oQ6vLhhxpbajNCYxCp4ptb59",
     "stablecoin_mint_note": "created by `npm run seed` in CI; the mint authority is the committed devnet deployer key, which is what /api/faucet mints from",
-    "demo_circle": "7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq",
-    "demo_circle_status": "active, 3/3 members, round 0 staked, 60-second rounds so the payout is open immediately",
-    "demo_agent": "8LcN1yzHWQoj8FwzWGhYEdK5UK8qh4WBcBedU1D4WUub",
+    "demo_circle": "2aLByovJtmEJDvusfaCA9fiLxnFP3GYpconSUWWKHkCJ",
+    "demo_circle_status": "active, 3/3 members, 60-second rounds. Round 0 was paid out in full (150.00) by the agent and the round advanced; round 1 is unfunded because the three seeded members are keypairs nobody holds — see known_limitations.demo_circle_later_rounds_unfundable",
+    "demo_agent": "7RcLc2rYyZFAzMKg7opqbDd7chJt6ob9yAVJah8Sp1h8",
     "program_explorer": "https://solscan.io/account/6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk?cluster=devnet",
-    "demo_circle_explorer": "https://solscan.io/account/7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq?cluster=devnet",
+    "demo_circle_explorer": "https://solscan.io/account/2aLByovJtmEJDvusfaCA9fiLxnFP3GYpconSUWWKHkCJ?cluster=devnet",
     "verifiable_build": false,
     "verifiable_build_note": "Not claimed, and deliberately not implied. A verifiable build means solana-verify against a pinned toolchain image and a hash match with the account on chain; CI stops at anchor build, the 19-case suite and the deploy. What a reviewer can still do is rebuild from the tagged source and compare the generated IDL, which npm run idl:check does on every push."
   },
@@ -90,7 +90,8 @@
     "repository": "https://github.com/PhumudzoManenzhe/ROSCA",
     "license": "MIT",
     "demo_live": "https://rosca-git-main-phumudzo-manenzhe.vercel.app",
-    "demo_video": "<VIDEO_URL>",
+    "demo_video": "https://youtu.be/cWIehbLcuRI",
+    "demo_video_note": "1:11, uploaded unlisted. Trimmed from the 2:35 storyboard in docs/DEMO_TRANSCRIPT.md. Both actions it shows are real devnet transactions: the 150.00 payout and the subsequent mark-late, which is why the circle's policy reads 2/4 actions used.",
     "demo_transcript": "docs/DEMO_TRANSCRIPT.md",
     "evaluation": "EVALUATION.md"
   },
@@ -173,7 +174,7 @@
     "readme_present": true,
     "readme_cites_program_id": true,
     "program_deployed": true,
-    "demo_video_present": false,
+    "demo_video_present": true,
     "live_demo_present": true,
     "built_during_hack": true
   },
@@ -206,7 +207,5 @@
       "fix_plan": "seed member keypairs into the gitignored .demo/ directory so a second round can be funded on camera"
     }
   ],
-  "pre_submit_blockers": [
-    "record the demo video and set links.demo_video, then flip demo_video_present"
-  ]
+  "pre_submit_blockers": []
 }

@@ -57,20 +57,21 @@ submission without guessing. Each row states a claim, then the exact artifact th
 | Deployed at least to devnet | ✅ | deployed by `.github/workflows/program.yml`, upgraded in place since |
 | Contract deployment address in README | ✅ | README header, and the program answers on devnet |
 | Public GitHub repo with README + setup | ✅ | `README.md` § Quickstart |
-| Demo video under 3 minutes | ⬜ pending | `submission.json` → `pre_submit_blockers` |
+| Demo video under 3 minutes | ✅ | <https://youtu.be/cWIehbLcuRI> — 1:11 |
 | Live demo link | ✅ | README header and `submission.json` → `links.demo_live` |
 | Open source | ✅ | `LICENSE` (MIT) |
 | Built during the hackathon | ✅ | commit history in this repo |
 
 ```
 Program ID         : 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk  (live on devnet)
-Live circle        : 7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq  (3/3 members, round 0 staked)
-Treasurer agent    : 8LcN1yzHWQoj8FwzWGhYEdK5UK8qh4WBcBedU1D4WUub  (bounded by AgentPolicy)
+Live circle        : 2aLByovJtmEJDvusfaCA9fiLxnFP3GYpconSUWWKHkCJ  (3/3 members, round 0 paid out)
+Treasurer agent    : 7RcLc2rYyZFAzMKg7opqbDd7chJt6ob9yAVJah8Sp1h8  (bounded by AgentPolicy)
 ```
 
-Rows marked ⬜ are the ones that cannot be verified from the repository. They are listed in
-`submission.json` → `pre_submit_blockers` rather than ticked in advance, because a checklist that
-is green before the work is done is worth nothing to whoever reads it next.
+No row above is left unticked. Each one is checkable from the repository or from the two public URLs
+(the live app and the video), and `submission.json` → `pre_submit_blockers` is now empty because
+nothing is outstanding. A checklist that is green before the work is done is worth nothing to
+whoever reads it next; this one was filled in afterwards, row by row.
 
 ## 5. Deliberately not implemented
 

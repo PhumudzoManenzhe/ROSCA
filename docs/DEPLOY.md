@@ -147,7 +147,7 @@ agent key was discarded with the runner. The step sets `include-hidden-files: tr
 Three variables, and the **type** matters as much as the value:
 
 ```bash
-NEXT_PUBLIC_DEMO_CIRCLE=7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq   # Type = Config
+NEXT_PUBLIC_DEMO_CIRCLE=2aLByovJtmEJDvusfaCA9fiLxnFP3GYpconSUWWKHkCJ   # Type = Config
 AGENT_KEYPAIR='[...]'      # Type = Secret, contents of .demo/agent.json
 FAUCET_KEYPAIR='[...]'     # Type = Secret, contents of keys/devnet-deployer-keypair.json
 ```

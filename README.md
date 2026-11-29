@@ -5,9 +5,9 @@
 ```
 Program ID          : 6fQ3yHqhf997pEdVkT2adWQjVnsWBUqsTLrieJ6KfYWk   (deployed on devnet)
 Live demo (web)     : https://rosca-git-main-phumudzo-manenzhe.vercel.app
-Live circle         : 7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq   (three members, round 0 staked)
-Treasurer agent     : 8LcN1yzHWQoj8FwzWGhYEdK5UK8qh4WBcBedU1D4WUub   (bounded by an AgentPolicy account)
-Demo video          : <VIDEO_URL>          <!-- the one deliverable no script can produce -->
+Live circle         : 2aLByovJtmEJDvusfaCA9fiLxnFP3GYpconSUWWKHkCJ   (three members, round 0 paid out by the agent)
+Treasurer agent     : 7RcLc2rYyZFAzMKg7opqbDd7chJt6ob9yAVJah8Sp1h8   (bounded by an AgentPolicy account)
+Demo video          : https://youtu.be/cWIehbLcuRI   (1:11)
 IDL                 : ./idl/imali_circles.json
 ```
 
@@ -418,16 +418,18 @@ without the code would be worse than not entering.
 ## Demo
 
 - **Live app:** <https://rosca-git-main-phumudzo-manenzhe.vercel.app>
-- **The circle it opens:** [`7EZ47VyJ…QMxQq`](https://explorer.solana.com/address/7EZ47VyJVxorkZSu336Az4sTeG1QgnfB9C6UV61QMxQq?cluster=devnet)
-- **Video:** `<VIDEO_URL>`
+- **The circle it opens:** [`2aLByovJ…HkCJ`](https://explorer.solana.com/address/2aLByovJtmEJDvusfaCA9fiLxnFP3GYpconSUWWKHkCJ?cluster=devnet)
+- **Video:** <https://youtu.be/cWIehbLcuRI>
 - **Transcript with timestamps:** [`docs/DEMO_TRANSCRIPT.md`](docs/DEMO_TRANSCRIPT.md)
 
 The first two steps need no wallet, and that is deliberate: a reviewer who cannot install Phantom
 can still check every claim on the screen.
 
-1. **It is real.** The landing page *is* the circle — `3/3 funded`, `Round 1 of 3`, the vault
-   balance, the commit-revealed rotation, the agent's policy and its expiry. Two
-   three-member circles were seeded by CI and both are on devnet; nothing is mocked.
+1. **It is real.** The landing page *is* the circle — who has funded the current round, `Round 2 of 3`,
+   the vault balance, the commit-revealed rotation, the agent's policy and its expiry. Round 0 of this
+   circle has already been paid out in full by the agent, so the vault reads `0.00` and round 1 is
+   unfunded — the three seeded members are keypairs nobody holds, which is disclosed in
+   `submission.json` → `known_limitations`. The video is the record of that payout landing.
 2. **A second circle, by hand.** `/create` takes a name, a contribution and a round length. One
    signature creates the circle, its vault and — because the deployment holds an agent key — its
    `AgentPolicy`. The address it returns is the console for that circle. Once it is full, the

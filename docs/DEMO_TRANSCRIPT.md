@@ -1,7 +1,11 @@
 # Demo video — storyboard and transcript (target 2:35)
 
-Video: `<VIDEO_URL>` · **Not recorded yet.** Every timestamp below is the cut we intend to shoot, not a
-record of one. When it is shot, this line gets the URL.
+Video: <https://youtu.be/cWIehbLcuRI> · **Recorded and published, 1:11.**
+
+The storyboard and the caption track below describe the full 2:35 composition. The published cut is the
+core of it — the hero, the circle's live figures, the agent's free preview, the payout, the vault
+dropping to zero, then the second preview and the mark-late — cut down to 1:11 for pace. Timestamps in
+this file refer to that full composition, not to the upload.
 
 This transcript exists so the submission can be evaluated without watching the video, and so the video
 is shot to a script rather than improvised.
@@ -13,16 +17,16 @@ described that the app cannot do.
 
 ## Read this before you hit record
 
-**You get one clean payout.** The seeded circle (`7EZ47VyJ…`) has three members who have all paid round
-0, so round 0 is funded and payable. After it pays, the round advances and the next one is `0/3` — and
-the three seeded members are keypairs nobody in the browser holds, so it can never be funded. The
-program would still release an unfunded round once grace expires (`grace_secs` is 0), and the agent
-now refuses. That refusal is a beat below, not a fault.
+**You get one clean payout, and this circle has spent it.** The seeded circle (`2aLByovJ…`) paid round
+0 in full — 150.00 — during the recording, which is why the policy now reads `2/4 actions`. The round
+advanced, the next one is `0/3`, and the three seeded members are keypairs nobody in the browser holds,
+so it can never be funded. The program would still release an unfunded round once grace expires
+(`grace_secs` is 0); the agent waits instead. That wait is a beat below, not a fault.
 
 So: **rehearse with the preview button, which costs nothing.** Only press the payout button once, on a
 take you intend to keep.
 
-**If a take is spoiled**, the circle is not dead — dispatch the seed workflow with `circle: 3`, then
+**If a take is spoiled**, the circle is not dead — dispatch the seed workflow with `circle_id: 5`, then
 update `NEXT_PUBLIC_DEMO_CIRCLE` to the new address and redeploy. That is about five minutes, and it
 costs you the clip you already had.
 
@@ -54,7 +58,12 @@ Record generously and trim to the caption boundaries afterwards.
 | 1:23 | back, press **preview** immediately | 9s on `waits · round 1` |
 | 1:32 | you may stop here and start a second clip | — |
 | 1:40 | press **preview**, then the **gold** button | 12s, until the counter reads `2/4` |
-| 1:52 | the event feed and the member's row | 36s |
+| 1:52 | the payout-order row that turned `paid`, and the footer totals | 36s |
+
+**Do not film the On-chain events card.** On this deployment it prints *"No events yet"* on a circle
+with a dozen transactions — the signature listing comes back empty, so the card is wrong rather than
+empty. That is a real defect, it is the first thing to fix after submission, and it is kept out of the
+footage rather than dressed up.
 
 **Two editing rules.** Cutting the sixty-second wait with a jump and the caption *"One minute later, the
 same button"* is honest — you are cutting time, not changing state, and the round number and vault
