@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Keypair, PublicKey } from "@solana/web3.js";
+import { Keypair } from "@solana/web3.js";
 
 import { CLUSTER, MINT_DECIMALS, MINT_SYMBOL, PROGRAM_ID } from "@/lib/config";
 import { formatToken, shortAddress } from "@/lib/format";
@@ -48,6 +48,101 @@ const show = (value: unknown): string => {
   }
   return String(value);
 };
+
+type Response = NonNullable<Awaited<ReturnType<ReturnType<typeof getConnection>["getTransaction"]>>>;
+
+type Receipt = {
+  failed: boolean;
+  payer: string | null;
+  isAgent: boolean;
+  instructions: { program: string; name: string | null; args: string[]; accounts: number }[];
+  events: { name: string; data: Record<string, string> }[];
+  moved: { owner: string; mint: string; amount: string; positive: boolean; decimals: number }[];
+};
+
+/**
+ * Turns a transaction into the handful of facts a receipt is allowed to assert.
+ *
+ * Every field is read defensively: a legacy message carries instruction data as
+ * base58 text, a v0 message carries bytes, and a token balance can arrive without
+ * a parsed amount. Throwing here would produce the framework's blank error page at
+ * the exact moment a receipt is being checked, so the caller catches and says so.
+ */
+function describe(tx: Response): Receipt {
+  const message = tx.transaction.message as unknown as {
+    accountKeys?: unknown[];
+    staticAccountKeys?: unknown[];
+    compiledInstructions?: { programIdIndex: number; accounts?: number[]; data?: unknown }[];
+    instructions?: { programIdIndex: number; accounts?: number[]; data?: unknown }[];
+  };
+
+  const toKey = (key: unknown): string =>
+    typeof key === "string" ? key : String((key as { toBase58?: () => string })?.toBase58?.() ?? "");
+
+  const accountKeys = (message.accountKeys ?? message.staticAccountKeys ?? []).map(toKey);
+  const payer = accountKeys[0] ?? null;
+  const agent = agentKey();
+  const raw = message.compiledInstructions ?? message.instructions ?? [];
+
+  const instructions = raw.map((instruction) => {
+    const program = accountKeys[instruction.programIdIndex] ?? "unknown";
+    let name: string | null = null;
+    let args: string[] = [];
+    if (program === PROGRAM_ID) {
+      try {
+        const data = typeof instruction.data === "string" ? instruction.data : "";
+        const decoded = data ? coder.instruction.decode(data, "base58") : null;
+        name = decoded?.name ?? null;
+        args = decoded ? Object.keys(decoded.data ?? {}) : [];
+      } catch {
+        name = null;
+      }
+    }
+    return { program, name, args, accounts: instruction.accounts?.length ?? 0 };
+  });
+
+  const events: Receipt["events"] = [];
+  for (const line of tx.meta?.logMessages ?? []) {
+    if (!line.startsWith("Program data: ")) continue;
+    try {
+      const decoded = coder.events.decode(line) as { name: string; data: Record<string, unknown> } | null;
+      if (!decoded) continue;
+      const data: Record<string, string> = {};
+      for (const [field, value] of Object.entries(decoded.data ?? {})) data[field] = show(value);
+      events.push({ name: decoded.name, data });
+    } catch {
+      // Another program's event on the same transaction. Not ours, not an error.
+    }
+  }
+
+  const before = new Map<number, bigint>();
+  for (const balance of tx.meta?.preTokenBalances ?? []) {
+    before.set(balance.accountIndex, BigInt(balance.uiTokenAmount?.amount ?? "0"));
+  }
+  const moved: Receipt["moved"] = [];
+  for (const balance of tx.meta?.postTokenBalances ?? []) {
+    const delta = BigInt(balance.uiTokenAmount?.amount ?? "0") - (before.get(balance.accountIndex) ?? 0n);
+    if (delta === 0n) continue;
+    moved.push({
+      owner: balance.owner ?? "unknown",
+      mint: balance.mint ?? "",
+      // Strings, not bigints: a receipt is text, and bigint has no business crossing
+      // the server/client boundary just to be printed.
+      amount: (delta < 0n ? -delta : delta).toString(),
+      positive: delta > 0n,
+      decimals: balance.uiTokenAmount?.decimals ?? 0,
+    });
+  }
+
+  return {
+    failed: tx.meta?.err !== null && tx.meta?.err !== undefined,
+    payer,
+    isAgent: Boolean(payer && agent && payer === agent),
+    instructions,
+    events,
+    moved,
+  };
+}
 
 /** A transaction signature is 64 bytes, which is 86-88 base58 characters. */
 const isSignature = (value: string) => /^[1-9A-HJ-NP-Za-km-z]{86,90}$/.test(value);
@@ -101,75 +196,32 @@ export default async function ReceiptPage({ params }: Props) {
     );
   }
 
-  const failed = tx.meta?.err !== null && tx.meta?.err !== undefined;
-  const message = tx.transaction.message as unknown as {
-    accountKeys: PublicKey[];
-    numRequiredSignatures?: number;
-    compiledInstructions?: { programIdIndex: number; accounts: number[]; data: string }[];
-    instructions?: { programIdIndex: number; accounts: number[]; data: string }[];
-  };
-  const accountKeys = (message.accountKeys ?? []).map((key) => key.toBase58());
-  const payer = accountKeys[0] ?? null;
-  const agent = agentKey();
-  const instructions = message.compiledInstructions ?? message.instructions ?? [];
-
-  const decodedInstructions = instructions.map((instruction) => {
-    const program = accountKeys[instruction.programIdIndex] ?? "unknown";
-    let name: string | null = null;
-    let args: string[] = [];
-    if (program === PROGRAM_ID) {
-      try {
-        const decoded = coder.instruction.decode(instruction.data, "base58");
-        name = decoded?.name ?? null;
-        args = decoded ? Object.keys(decoded.data as Record<string, unknown>) : [];
-      } catch {
-        name = null;
-      }
-    }
-    return { program, name, args, accounts: instruction.accounts.length };
-  });
-
-  const events: { name: string; data: Record<string, string> }[] = [];
-  for (const line of tx.meta?.logMessages ?? []) {
-    if (!line.startsWith("Program data: ")) continue;
-    try {
-      const decoded = coder.events.decode(line) as { name: string; data: Record<string, unknown> } | null;
-      if (!decoded) continue;
-      const data: Record<string, string> = {};
-      for (const [field, value] of Object.entries(decoded.data ?? {})) data[field] = show(value);
-      events.push({ name: decoded.name, data });
-    } catch {
-      // Another program's event on the same transaction. Not ours, not an error.
-    }
+  let view: Receipt;
+  try {
+    view = describe(tx);
+  } catch (error) {
+    return (
+      <Shell signature={signature}>
+        <Panel tone="clay" title="Could not read this transaction">
+          {error instanceof Error ? `${error.name}: ${error.message}` : String(error)}
+        </Panel>
+      </Shell>
+    );
   }
 
-  const before = new Map<number, bigint>();
-  for (const balance of tx.meta?.preTokenBalances ?? []) {
-    before.set(balance.accountIndex, BigInt(balance.uiTokenAmount.amount));
-  }
-  const moved: { owner: string; mint: string; delta: bigint; decimals: number }[] = [];
-  for (const balance of tx.meta?.postTokenBalances ?? []) {
-    const delta = BigInt(balance.uiTokenAmount.amount) - (before.get(balance.accountIndex) ?? 0n);
-    if (delta === 0n) continue;
-    moved.push({
-      owner: balance.owner ?? "unknown",
-      mint: balance.mint,
-      delta,
-      decimals: balance.uiTokenAmount.decimals,
-    });
-  }
+  const { failed: didFail, payer, isAgent, instructions: decodedInstructions, events, moved } = view;
 
   return (
     <Shell signature={signature}>
-      <Panel tone={failed ? "clay" : "jade"} title={failed ? "The transaction failed" : "The transaction succeeded"}>
-        {failed
+      <Panel tone={didFail ? "clay" : "jade"} title={didFail ? "The transaction failed" : "The transaction succeeded"}>
+        {didFail
           ? "The cluster accepted it and the program returned an error, so nothing moved."
           : "The cluster accepted it and the program returned success."}
       </Panel>
 
       <section className="mt-6 grid gap-px overflow-hidden rounded border border-line bg-line sm:grid-cols-2">
         <Fact label="Signed and paid for by" value={payer ? shortAddress(payer, 6) : "—"}>
-          {payer && agent && payer === agent
+          {isAgent
             ? "This is the agent the circle's policy names."
             : "The first signature on the transaction."}
         </Fact>
@@ -239,10 +291,9 @@ export default async function ReceiptPage({ params }: Props) {
             {moved.map((entry, index) => (
               <li key={`${entry.owner}-${index}`} className="flex items-baseline justify-between gap-4 px-4 py-3">
                 <span className="font-mono text-[0.65rem] text-muted break-all">{shortAddress(entry.owner, 6)}</span>
-                <span className={`tnum font-mono text-[0.7rem] ${entry.delta > 0n ? "text-jade" : "text-clay"}`}>
-                  {entry.delta > 0n ? "+" : "−"}
-                  {formatToken((entry.delta < 0n ? -entry.delta : entry.delta).toString(), entry.decimals)}{" "}
-                  {MINT_SYMBOL}
+                <span className={`tnum font-mono text-[0.7rem] ${entry.positive ? "text-jade" : "text-clay"}`}>
+                  {entry.positive ? "+" : "−"}
+                  {formatToken(entry.amount, entry.decimals)} {MINT_SYMBOL}
                 </span>
               </li>
             ))}
