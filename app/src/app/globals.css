@@ -124,30 +124,55 @@
   }
 
   /*
-    The warm light behind the hero. One blurry gold disc, nothing else - enough
-    that the top of the page has a centre of gravity, and small enough that it
-    never becomes a gradient to look at instead of a sentence to read.
-  */
-  .hero-glow {
-    position: absolute;
-    top: -14rem;
-    left: -12rem;
-    width: 34rem;
-    height: 34rem;
-    border-radius: 9999px;
-    pointer-events: none;
-    background: radial-gradient(circle at center, var(--color-gold), transparent 66%);
-    opacity: 0.1;
-  }
+    Fine grain instead of the dot grid that used to sit here. A regular field
+    of dots at 3px reads as graph paper in both modes, which is exactly what a
+    savings-ledger page should not look like. Film grain is irregular, so it
+    reads as material: paper in light mode, ink and dust in dark.
 
+    feTurbulence emits colour, so a saturate 0 matrix sits between it and the
+    page; without it the speckle is faintly red and green.
+  */
   .grain {
     position: fixed;
     inset: 0;
     pointer-events: none;
     z-index: 0;
-    opacity: 0.035;
-    background-image: radial-gradient(circle at 1px 1px, var(--color-sand) 1px, transparent 0);
-    background-size: 3px 3px;
+    opacity: 0.055;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+  }
+
+  /*
+    The backdrop is the page's ground, in layers: one warm wash falling from the
+    top left, and the product's own shape - concentric rings - drawn far larger
+    than the viewport so only a few arcs of it are ever clipped into view at the
+    bottom right. Nothing here is a decoration that could be mistaken for
+    content: it is 7 to 16 percent gold on a ground, and every element is
+    pointer-events-none and hidden from assistive tech.
+  */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .backdrop-wash {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(120% 85% at 8% -12%, color-mix(in srgb, var(--color-gold) 9%, transparent), transparent 62%),
+      radial-gradient(90% 60% at 88% 108%, color-mix(in srgb, var(--color-gold) 5%, transparent), transparent 70%);
+  }
+
+  .backdrop-rings {
+    position: absolute;
+    right: -20vmax;
+    bottom: -30vmax;
+    width: clamp(34rem, 82vmax, 78rem);
+    height: clamp(34rem, 82vmax, 78rem);
   }
 
   /*

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
+import { Backdrop } from "@/components/Backdrop";
+
 import "./globals.css";
 
 /**
@@ -64,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        <Backdrop />
         <div className="grain" aria-hidden />
         <div className="relative z-10 min-h-screen">{children}</div>
       </body>

@@ -36,12 +36,8 @@ export default async function Home() {
   return (
     <Chrome>
       {/* ── the pitch ────────────────────────────────────────────────────── */}
-      <section className="relative flex flex-col gap-6">
-        {/* Clipped to the section so the glow can never add a scrollbar. */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-          <div className="hero-glow" />
-        </div>
-        <div className="relative flex items-center gap-2">
+      <section className="flex flex-col gap-6">
+        <div className="flex items-center gap-2">
           <span className="live-dot h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
           <span className="eyebrow">Stokvel · chama · tanda · tontine</span>
         </div>
