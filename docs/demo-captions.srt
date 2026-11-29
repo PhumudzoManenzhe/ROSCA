@@ -15,18 +15,18 @@ Indonesia, West Africa. Never enforced.
 
 4
 00:00:22,000 --> 00:00:32,000
-Every figure here is decoded from
-a Solana account. There is no database.
+Every figure here was read from
+the circle itself. There is no database.
 
 5
 00:00:32,000 --> 00:00:40,000
-Three of three members have funded
-this round. The vault holds 150 USDC.
+Three of three have paid this round.
+The pot holds 150 USDC.
 
 6
 00:00:40,000 --> 00:00:48,000
-Nobody holds the key to that vault.
-This program signs every outflow.
+Nobody holds the key to that pot.
+This program signs every payout.
 
 7
 00:00:48,000 --> 00:00:57,000

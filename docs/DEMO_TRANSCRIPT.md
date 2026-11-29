@@ -45,9 +45,9 @@ Record generously and trim to the caption boundaries afterwards.
 | Roughly | Do | Hold |
 |---|---|---|
 | 0:00 | the hero, top of page, nothing clicked | 5s |
-| 0:05 | one slow scroll down to **The live circle** strip | 12s — the four figures do the talking |
+| 0:05 | one slow scroll down to **A circle that is actually running** | 12s — the four figures do the talking |
 | 0:17 | nothing — let the page sit on the figures | 25s |
-| 0:42 | click **open the live circle ↗**; the circle page loads at its top | 6s, then scroll until the agent panel is in frame |
+| 0:42 | click **open this circle ↗**; the circle page loads at its top | 6s, then scroll until the agent panel is in frame |
 | 0:48 | press **or ask what it would do, without spending an action** | 10s on the reasoning block |
 | 0:58 | press **let the agent read the round and decide** | 8s, until `paid · <signature>` and the vault drops |
 | 1:06 | click the signature, land on Solscan, hold | 17s |
@@ -91,9 +91,9 @@ Mexico, Indonesia, West Africa. What it has never had is enforcement."
 ### 0:28 — 0:52 · It is reading the chain
 
 **On screen:** the landing page opens on the headline *A stokvel that cannot be cheated*. Hold it for a
-beat, then scroll once to **The live circle**: four figures read live from the account — funded, in the
-vault, which round, the agent's remaining budget. Click **open the live circle ↗** and the circle page
-opens at its own top.
+beat, then scroll once to **A circle that is actually running**: four figures read live from the circle —
+contribution, who has paid this round, the pot, the late fee. Click **open this circle ↗** and the page
+opens at the circle's own top.
 
 Hold on `3/3 funded`, `Round 1 of 3`, the vault balance, the rotation strip R1 R2 R3, and scroll until
 the agent panel with `expires` and `0/4 actions` is in frame. Scroll on to the event feed and stop on the

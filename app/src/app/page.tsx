@@ -38,7 +38,7 @@ export default async function Home() {
       <section className="flex flex-col gap-6">
         <div className="flex items-center gap-2">
           <span className="live-dot h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
-          <span className="eyebrow">dev3pack 2026 · Solana devnet</span>
+          <span className="eyebrow">Stokvel · chama · tanda · tontine</span>
         </div>
 
         <h1 className="max-w-2xl font-display text-[2.15rem] leading-[1.06] tracking-tight sm:text-[3.1rem]">
@@ -48,16 +48,18 @@ export default async function Home() {
         </h1>
 
         <p className="max-w-2xl text-[1.02rem] leading-relaxed text-muted sm:text-lg">
-          Eleven million South Africans put money into a savings circle every month. The collecting works. The
-          turn-taking is what breaks: someone collects early and then stops paying, and the group argues about a
-          notebook. Imali moves the turn-taking into a Rust program on Solana.
+          Everyone in a circle pays the same amount each month, and each month one person takes the whole pot. The
+          order is settled before the first payment, and the money sits somewhere nobody can reach into — not the
+          person collecting this month, not the treasurer, not us. That is the whole idea, and it is the part
+          savings circles have never been able to guarantee.
         </p>
 
         <div className="card max-w-2xl border-gold/25 bg-surface-2/60 p-4">
-          <p className="eyebrow mb-2">The whole mechanism, in one sentence</p>
+          <p className="eyebrow mb-2">The rule, in one sentence</p>
           <p className="text-[0.98rem] leading-relaxed text-sand">
-            Your first contribution is your stake, and a late fee is deducted from{" "}
-            <span className="text-gold">your own future payout</span> — so defaulting always costs more than paying.
+            If you miss a month, the penalty comes out of{" "}
+            <span className="text-gold">your own payout later</span> — so skipping costs you more than paying,
+            and your friends never carry your share.
           </p>
         </div>
 
@@ -75,7 +77,7 @@ export default async function Home() {
             browse circles
           </Link>
           <a href={explorerProgram()} target="_blank" rel="noreferrer" className="px-2 py-2 text-muted hover:text-sand">
-            program on solscan ↗
+            program on Solscan ↗
           </a>
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="px-2 py-2 text-muted hover:text-sand">
             source ↗
@@ -86,7 +88,7 @@ export default async function Home() {
           {[
             ["11 million", "South Africans in a stokvel"],
             ["1.3 billion", "adults outside formal credit"],
-            ["0", "ways to redirect a payout"],
+            ["0", "ways for anyone to take the pot early"],
           ].map(([value, label]) => (
             <div key={label}>
               <dt className="tnum font-display text-xl">{value}</dt>
@@ -99,44 +101,37 @@ export default async function Home() {
       {/* ── the live circle ──────────────────────────────────────────────── */}
       <section className="mt-14 flex flex-col gap-5">
         <div className="border-t border-line pt-5">
-          <span className="eyebrow">The live circle</span>
+          <span className="eyebrow">A circle that is actually running</span>
           <p className="mt-1 font-mono text-[0.62rem] uppercase tracking-[0.12em] text-muted">
-            devnet · read from program accounts · no database
+            every figure read from the circle itself, a moment ago
           </p>
         </div>
 
         {snapshot ? (
           <>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-line py-5 sm:grid-cols-4">
-              <Figure
-                label="This round"
-                value={`${snapshot.roundPaid}/${snapshot.memberCount}`}
-                unit="funded"
-              />
-              <Figure label="In the vault" value={amount(snapshot.vaultBalance)} unit={MINT_SYMBOL} />
-              <Figure
-                label="Round"
-                value={`${snapshot.currentRound + 1}/${snapshot.memberCount}`}
-                unit={snapshot.status === "active" ? "running" : snapshot.status}
-              />
-              <Figure
-                label="Agent budget"
-                value={snapshot.policy ? `${snapshot.policy.actionsUsed}/${snapshot.policy.maxActionsPerEpoch}` : "—"}
-                unit={snapshot.policy ? "actions" : "no policy"}
-              />
+              <Figure label="Contribution" value={amount(snapshot.contribution)} unit={MINT_SYMBOL} />
+              <Figure label="Paid this round" value={`${snapshot.roundPaid}/${snapshot.memberCount}`} unit="members" />
+              <Figure label="In the pot" value={amount(snapshot.vaultBalance)} unit={MINT_SYMBOL} />
+              <Figure label="Late fee" value={`${snapshot.lateFeeBps / 100}%`} unit="off your own payout" />
             </dl>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="max-w-xl font-mono text-[0.65rem] leading-relaxed text-muted">
-                {snapshot.name}, at {shortAddress(snapshot.address, 5)}. Every figure above was decoded from that
-                account just now. Open it to read the rotation, the event feed, and to press the agent's buttons
-                yourself.
+            <div className="flex flex-col gap-3">
+              <p className="max-w-2xl text-[0.9rem] leading-relaxed text-muted">
+                {snapshot.name}, {snapshot.memberCount} members, one payout per round in an order fixed before
+                anyone paid. A treasurer does the paying and the chasing — four times an hour, and it cannot
+                choose who gets paid.
               </p>
-              <Link
-                href={`/circle/${snapshot.address}`}
-                className="rounded-md border border-gold/40 bg-gold/10 px-3 py-2 font-mono text-[0.65rem] uppercase tracking-[0.1em] text-gold transition hover:bg-gold/20"
-              >
-                open the live circle ↗
-              </Link>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href={`/circle/${snapshot.address}`}
+                  className="rounded-md border border-gold/40 bg-gold/10 px-3 py-2 font-mono text-[0.65rem] uppercase tracking-[0.1em] text-gold transition hover:bg-gold/20"
+                >
+                  open this circle ↗
+                </Link>
+                <span className="font-mono text-[0.62rem] uppercase tracking-[0.1em] text-muted">
+                  {shortAddress(snapshot.address, 5)} · turn {snapshot.currentRound + 1} of {snapshot.memberCount}
+                </span>
+              </div>
             </div>
           </>
         ) : (
@@ -171,7 +166,7 @@ export default async function Home() {
 
       {/* ── mechanism ────────────────────────────────────────────────────── */}
       <section className="mt-16">
-        <h2 className="eyebrow">How enforcement works</h2>
+        <h2 className="eyebrow">How a circle stays honest</h2>
         <div className="mt-4 grid gap-5 sm:grid-cols-3">
           {[
             {
@@ -190,7 +185,7 @@ export default async function Home() {
               n: "03",
               title: "One way out",
               body:
-                "The payout instruction has no destination argument, and the vault has no key, no admin and no pause. The recipient is rotation[current_round].",
+                "A payout has no address to type in. It can only leave to whoever's turn it is, so the person who collected last month cannot collect twice — and neither can anyone holding the keys.",
             },
           ].map((item) => (
             <div key={item.n} className="flex flex-col gap-2 border-t border-line pt-3">
@@ -201,7 +196,8 @@ export default async function Home() {
           ))}
         </div>
 
-        <div className="card mt-5 overflow-hidden">
+        <p className="mt-8 mb-2 eyebrow">For readers of code: that rule is four lines</p>
+        <div className="card overflow-hidden">
           <a
             href={`${REPO_URL}/blob/main/programs/imali_circles/src/instructions/execute_payout.rs`}
             target="_blank"
@@ -228,8 +224,9 @@ let payout = distributable.saturating_sub(penalty_due);`}
           No escrow company. No admin key. No pause button.
         </p>
         <p className="mt-3 max-w-2xl text-[0.92rem] leading-relaxed text-muted">
-          The rule lives in the program, the program is public, and every circle can be read by anyone without
-          asking us for permission. That is the whole product.
+          There is a treasurer, and it is the only thing that ever moves money out. It can release a payout or
+          record a missed month, four times an hour, and it cannot choose who gets paid. Nobody else holds a key
+          to the pot — not an administrator, not us, not the person who collected last month.
         </p>
       </section>
     </Chrome>
