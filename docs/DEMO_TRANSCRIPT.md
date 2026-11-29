@@ -91,13 +91,13 @@ Mexico, Indonesia, West Africa. What it has never had is enforcement."
 ### 0:28 — 0:52 · It is reading the chain
 
 **On screen:** the landing page opens on the headline *A stokvel that cannot be cheated*. Hold it for a
-beat, then scroll once to **A circle that is actually running**: four figures read live from the circle —
-contribution, who has paid this round, the pot, the late fee. Click **open this circle ↗** and the page
-opens at the circle's own top.
+beat, then scroll once to **A circle that is running right now**: a ring with one seat per turn, and three
+figures read live from the circle — contribution, who has paid this round, the late fee. The pot sits in
+the middle of the ring. Click **open this circle ↗** and the page opens at the circle's own top.
 
-Hold on `3/3 funded`, `Round 1 of 3`, the vault balance, the rotation strip R1 R2 R3, and scroll until
-the agent panel with `expires` and `0/4 actions` is in frame. Scroll on to the event feed and stop on the
-decoded events. Do not open Solscan yet.
+Hold on `3/3 funded`, `Round 1 of 3`, the vault balance, the ring with seat 1 filled gold because that turn
+is due now, and scroll until the agent panel with `expires` and `0/4 actions` is in frame. Scroll on to the
+event feed and stop on the decoded events. Do not open Solscan yet.
 **Voiceover:** "This page is the circle. Every figure is decoded from an account on Solana — the
 funding, the vault balance, the payout order, the agent's policy and its remaining budget. There is no
 database behind it, so there is nothing that can disagree with the chain."
@@ -114,7 +114,7 @@ costs no action from its budget."
 ### 1:05 — 1:25 · It pays, and cannot choose who
 
 **On screen:** press **"let the agent read the round and decide"**. It signs. `paid · <signature>`
-appears in jade. The vault figure drops, R1 turns green, the event feed gains the payout.
+appears in jade. The vault figure drops, seat 1 of the ring turns jade behind it, the event feed gains the payout.
 **Voiceover:** "The agent signed this. It holds its own keypair, it paid the fee itself, and it could
 not choose who it paid — the payout instruction takes no destination argument at all. The recipient is
 derived inside the program from the rotation, or the transaction fails."
@@ -149,7 +149,7 @@ defaulting always costs more than paying."
 
 ### 2:22 — 2:35 · End card
 
-**On screen:** the rotation strip, then the card: `Imali — your savings circle, on-chain.` Program ID,
+**On screen:** the ring, then the card: `Imali — your savings circle, on-chain.` Program ID,
 repo, live URL.
 **Voiceover:** "And every round she does pay builds a credit history no bank would have given her."
 

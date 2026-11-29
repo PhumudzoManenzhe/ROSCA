@@ -30,6 +30,37 @@ const STATUS: Record<string, string> = {
   completed: "border-line-2 text-muted",
 };
 
+/**
+ * The same dial the console draws, at 16px: one dot per seat, jade for the turns
+ * already paid, gold for the one that is due. A list of names and numbers said
+ * "rotating circle" in prose; this says it without a word, and it costs one svg.
+ */
+function Seats({ total, done, running }: { total: number; done: number; running: boolean }) {
+  const seats = Math.max(total, 1);
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="shrink-0">
+      {Array.from({ length: seats }, (_, index) => {
+        const angle = ((360 / seats) * index - 90) * (Math.PI / 180);
+        const tone =
+          index < done
+            ? "var(--color-jade)"
+            : running && index === done
+              ? "var(--color-gold)"
+              : "var(--color-line-2)";
+        return (
+          <circle
+            key={index}
+            cx={8 + 5.6 * Math.cos(angle)}
+            cy={8 + 5.6 * Math.sin(angle)}
+            r={1.5}
+            fill={tone}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
 export default async function CirclesPage() {
   const listed = await listCircles();
 
@@ -84,7 +115,12 @@ export default async function CirclesPage() {
                   href={`/circle/${circle.address}`}
                   className="flex flex-col gap-1.5 py-3 transition hover:bg-surface/60 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-2"
                 >
-                  <span className="flex items-baseline gap-3">
+                  <span className="flex items-center gap-2.5">
+                    <Seats
+                      total={circle.maxMembers}
+                      done={circle.currentRound}
+                      running={circle.status === "active"}
+                    />
                     <span className="text-[0.95rem]">{circle.name}</span>
                     <span
                       className={`rounded border px-1.5 py-0.5 font-mono text-[0.55rem] uppercase tracking-[0.1em] ${

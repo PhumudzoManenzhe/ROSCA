@@ -11,6 +11,7 @@ import { AgentPanel } from "./AgentPanel";
 import { AssistPanel } from "./AssistPanel";
 import { Countdown } from "./Countdown";
 import { JoinPanel } from "./JoinPanel";
+import { RotationRing } from "./RotationRing";
 import { StartPanel } from "./StartPanel";
 
 const amount = (raw: string) => formatToken(raw, MINT_DECIMALS, { maxFrac: 2, minFrac: 2 });
@@ -106,6 +107,16 @@ export function Console({ snapshot, showAgent = true }: { snapshot: CircleSnapsh
   const pot = BigInt(snapshot.contribution) * BigInt(snapshot.memberCount);
   const funded = snapshot.roundPaid;
   const isLastRound = snapshot.memberCount > 0 && snapshot.currentRound + 1 >= snapshot.memberCount;
+  const nextRecipient = snapshot.rounds[snapshot.currentRound]
+    ? shortAddress(snapshot.rounds[snapshot.currentRound].recipient, 5)
+    : null;
+
+  const turnCopy =
+    snapshot.status === "forming"
+      ? "The order is sealed, and the circle has not started."
+      : snapshot.status === "completed"
+        ? "Every seat has taken the pot."
+        : `${nextRecipient ?? "The next member"} is due ${amount(snapshot.vaultBalance)} ${MINT_SYMBOL}.`;
 
   return (
     <section className="flex flex-col gap-6">
@@ -163,34 +174,24 @@ export function Console({ snapshot, showAgent = true }: { snapshot: CircleSnapsh
         />
       </div>
 
-      {/* round strip */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
+      {/* the rotation, drawn as the thing it is */}
+      <div className="card flex flex-col items-center gap-6 p-5 sm:flex-row sm:gap-8">
+        <RotationRing
+          rounds={snapshot.rounds}
+          currentRound={snapshot.currentRound}
+          status={snapshot.status}
+          pot={amount(snapshot.vaultBalance)}
+          symbol={MINT_SYMBOL}
+          size={188}
+        />
+        <div className="flex flex-col gap-2.5 sm:max-w-sm">
           <span className="eyebrow">The rotation</span>
-          <span className="font-mono text-[0.65rem] text-muted">commit-revealed, then fixed</span>
+          <p className="font-display text-xl leading-snug">{turnCopy}</p>
+          <p className="text-[0.82rem] leading-relaxed text-muted">
+            The order was committed before anyone paid and revealed at the start, so no member picks when
+            they collect. A seat turns jade once that member has been paid, and nothing can move it back.
+          </p>
         </div>
-        <ol className="flex gap-1">
-          {snapshot.rounds.map((round) => {
-            const isCurrent = round.state === "open";
-            return (
-              <li key={round.round} className="flex-1">
-                <div
-                  title={`Round ${round.round + 1} · ${round.recipient}`}
-                  className={`h-1.5 rounded-full ${
-                    round.state === "paid"
-                      ? "bg-jade"
-                      : isCurrent
-                        ? "bg-gold"
-                        : "bg-line-2"
-                  }`}
-                />
-                <div className={`mt-2 font-mono text-[0.6rem] ${isCurrent ? "text-gold" : "text-muted"}`}>
-                  R{round.round + 1}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">

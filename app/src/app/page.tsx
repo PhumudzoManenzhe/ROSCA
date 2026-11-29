@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Chrome } from "@/components/Chrome";
+import { RotationRing } from "@/components/RotationRing";
 import {
   DEMO_CIRCLE,
   MINT_DECIMALS,
@@ -35,8 +36,12 @@ export default async function Home() {
   return (
     <Chrome>
       {/* ── the pitch ────────────────────────────────────────────────────── */}
-      <section className="flex flex-col gap-6">
-        <div className="flex items-center gap-2">
+      <section className="relative flex flex-col gap-6">
+        {/* Clipped to the section so the glow can never add a scrollbar. */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+          <div className="hero-glow" />
+        </div>
+        <div className="relative flex items-center gap-2">
           <span className="live-dot h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
           <span className="eyebrow">Stokvel · chama · tanda · tontine</span>
         </div>
@@ -99,24 +104,36 @@ export default async function Home() {
       </section>
 
       {/* ── the live circle ──────────────────────────────────────────────── */}
-      <section className="mt-14 flex flex-col gap-5">
+      <section className="mt-16 flex flex-col gap-6">
         <div className="border-t border-line pt-5">
-          <span className="eyebrow">A circle that is actually running</span>
-          <p className="mt-1 font-mono text-[0.62rem] uppercase tracking-[0.12em] text-muted">
-            every figure read from the circle itself, a moment ago
+          <p className="eyebrow">Live</p>
+          <h2 className="mt-1.5 font-display text-2xl leading-tight sm:text-[1.85rem]">
+            {snapshot ? "A circle that is running right now" : "The live circle"}
+          </h2>
+          <p className="mt-2 max-w-xl text-[0.92rem] leading-relaxed text-muted">
+            {snapshot
+              ? "Not a screenshot and not a fixture. Every seat in the ring and every figure below is read from the circle itself when this page renders."
+              : "Everything on this page that shows a circle reads it straight off the chain. This build was not given one to read, which is what the note below says."}
           </p>
         </div>
 
         {snapshot ? (
-          <>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-line py-5 sm:grid-cols-4">
-              <Figure label="Contribution" value={amount(snapshot.contribution)} unit={MINT_SYMBOL} />
-              <Figure label="Paid this round" value={`${snapshot.roundPaid}/${snapshot.memberCount}`} unit="members" />
-              <Figure label="In the pot" value={amount(snapshot.vaultBalance)} unit={MINT_SYMBOL} />
-              <Figure label="Late fee" value={`${snapshot.lateFeeBps / 100}%`} unit="off your own payout" />
-            </dl>
-            <div className="flex flex-col gap-3">
-              <p className="max-w-2xl text-[0.9rem] leading-relaxed text-muted">
+          <div className="grid gap-7 sm:grid-cols-[auto_1fr] sm:items-center">
+            <RotationRing
+              rounds={snapshot.rounds}
+              currentRound={snapshot.currentRound}
+              status={snapshot.status}
+              pot={amount(snapshot.vaultBalance)}
+              symbol={MINT_SYMBOL}
+              size={218}
+            />
+            <div className="flex flex-col gap-5">
+              <dl className="grid grid-cols-3 gap-x-5 gap-y-5">
+                <Figure label="Contribution" value={amount(snapshot.contribution)} unit={MINT_SYMBOL} />
+                <Figure label="Paid this round" value={`${snapshot.roundPaid}/${snapshot.memberCount}`} unit="members" />
+                <Figure label="Late fee" value={`${snapshot.lateFeeBps / 100}%`} unit="own payout" />
+              </dl>
+              <p className="max-w-xl text-[0.9rem] leading-relaxed text-muted">
                 {snapshot.name}, {snapshot.memberCount} members, one payout per round in an order fixed before
                 anyone paid. A treasurer does the paying and the chasing — four times an hour, and it cannot
                 choose who gets paid.
@@ -133,9 +150,9 @@ export default async function Home() {
                 </span>
               </div>
             </div>
-          </>
+          </div>
         ) : (
-          <div className="card flex flex-col gap-2 p-5">
+          <div className="flex max-w-xl flex-col gap-2 rounded-xl border border-dashed border-line-2 p-4">
             <p className="text-[0.95rem] leading-relaxed">
               {configured ? "The circle did not answer." : "No demo circle is configured for this deployment."}
             </p>
@@ -166,8 +183,11 @@ export default async function Home() {
 
       {/* ── mechanism ────────────────────────────────────────────────────── */}
       <section className="mt-16">
-        <h2 className="eyebrow">How a circle stays honest</h2>
-        <div className="mt-4 grid gap-5 sm:grid-cols-3">
+        <p className="eyebrow">The mechanism</p>
+        <h2 className="mt-1.5 max-w-xl font-display text-2xl leading-tight sm:text-[1.85rem]">
+          Three things make a circle safe
+        </h2>
+        <div className="mt-6 grid gap-5 sm:grid-cols-3">
           {[
             {
               n: "01",
@@ -189,15 +209,21 @@ export default async function Home() {
             },
           ].map((item) => (
             <div key={item.n} className="flex flex-col gap-2 border-t border-line pt-3">
-              <span className="font-mono text-[0.6rem] text-gold">{item.n}</span>
+              {/* A ghost numeral: texture for the eye without another colour. */}
+              <span aria-hidden className="font-display text-[2.4rem] leading-none text-line-2">
+                {item.n}
+              </span>
               <h3 className="font-display text-lg leading-snug">{item.title}</h3>
               <p className="text-[0.85rem] leading-relaxed text-muted">{item.body}</p>
             </div>
           ))}
         </div>
 
-        <p className="mt-8 mb-2 eyebrow">For readers of code: that rule is four lines</p>
-        <div className="card overflow-hidden">
+        <div className="mt-10">
+          <p className="eyebrow">For readers of code</p>
+          <h2 className="mt-1.5 font-display text-2xl leading-tight sm:text-[1.85rem]">The rule is four lines</h2>
+        </div>
+        <div className="card mt-4 overflow-hidden">
           <a
             href={`${REPO_URL}/blob/main/programs/imali_circles/src/instructions/execute_payout.rs`}
             target="_blank"
