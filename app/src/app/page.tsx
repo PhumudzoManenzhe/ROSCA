@@ -206,7 +206,7 @@ export default async function Home() {
           >
             execute_payout.rs ↗
           </a>
-          <pre className="overflow-x-auto px-4 py-3 font-mono text-[0.68rem] leading-relaxed text-sand/90">
+          <pre className="overflow-x-auto bg-surface-2 px-4 py-3 font-mono text-[0.68rem] leading-relaxed text-sand/90">
 {`// the destination is derived, never supplied
 let expected_recipient = circle.rotation[round as usize];
 require_keys_eq!(expected_recipient, recipient_key, ImaliError::NotRecipient);

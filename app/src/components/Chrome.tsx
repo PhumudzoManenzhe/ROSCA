@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { PROGRAM_ID, REPO_URL, explorerProgram } from "@/lib/config";
 
 export function Chrome({ children }: { children: React.ReactNode }) {
@@ -26,6 +27,7 @@ export function Chrome({ children }: { children: React.ReactNode }) {
             <a href={REPO_URL} target="_blank" rel="noreferrer" className="hidden hover:text-sand sm:inline">
               source
             </a>
+            <ThemeToggle />
           </nav>
         </div>
       </header>

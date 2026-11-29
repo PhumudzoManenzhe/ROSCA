@@ -47,10 +47,23 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+/**
+ * Dark is the ground this page was drawn on, so a first visit gets dark even on
+ * a machine set to light. Only a choice made with the switch is remembered, and
+ * it has to be applied before the first paint or every reload flashes the wrong
+ * ground. The script is inline and synchronous for exactly that reason; it is
+ * three lines of try/catch because blocked storage must not break the page.
+ */
+const THEME_BOOT = `try{var t=localStorage.getItem("imali-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="light"?"#f7f4ec":"#070a08"}}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the script above may rewrite data-theme between
+    // the server's markup and hydration, which React would otherwise report as
+    // a mismatch on <html>.
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <div className="grain" aria-hidden />
         <div className="relative z-10 min-h-screen">{children}</div>
       </body>

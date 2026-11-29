@@ -24,10 +24,42 @@
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, monospace;
 }
 
+/*
+  Light mode is the same ten roles re-read against paper instead of ink: the
+  page becomes the sand, the words become the ink. Gold has to deepen to bronze,
+  because #e5b354 as a small label on a bright ground fails the contrast the dark
+  palette had for free. Jade and clay deepen for the same reason.
+
+  Every utility in the app resolves through these variables, so switching mode
+  is one attribute on <html> and no component needs to know which mode is on.
+  The selector is `:root[data-theme="light"]` rather than `.light` so it out-
+  ranks the `:root` block @theme emits, whatever order the build writes them in.
+*/
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-ink: #f7f4ec;
+  --color-surface: #fffdf8;
+  --color-surface-2: #efe9db;
+  /* Lines carry the structure on this page - a hairline that survives at 1px on
+     a bright ground has to be read as a line, so these sit darker than the dark
+     palette's equivalents, which glow against ink for free. */
+  --color-line: #dcd3c0;
+  --color-line-2: #b7a98f;
+  --color-sand: #171b16;
+  /* Muted is the smallest type on the page; it takes one more step down here
+     than contrast alone demands, because 0.6rem grey on paper strains. */
+  --color-muted: #4d554d;
+  --color-gold: #8a5c0c;
+  --color-jade: #1a6f4f;
+  --color-clay: #a2401c;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    color-scheme: dark;
   }
 
   body {
@@ -36,6 +68,7 @@
     font-family: var(--font-sans);
     font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   /* Numbers in a table should not jump around as they change. */
@@ -85,17 +118,41 @@
     background-image: radial-gradient(circle at 1px 1px, var(--color-sand) 1px, transparent 0);
     background-size: 3px 3px;
   }
+
+  /*
+    Which icon the switch shows is decided here, not in React state. The theme
+    was already settled by an inline script before paint, so a component that
+    read it during render would disagree with the server's markup. CSS cannot.
+    Sun in dark mode means "go light"; moon in light mode means "go dark".
+  */
+  .theme-toggle .icon-sun {
+    display: block;
+  }
+
+  .theme-toggle .icon-moon {
+    display: none;
+  }
+
+  :root[data-theme="light"] .theme-toggle .icon-sun {
+    display: none;
+  }
+
+  :root[data-theme="light"] .theme-toggle .icon-moon {
+    display: block;
+  }
 }
 
+/* The ring follows whichever gold is current, so the live dot stays a glint in
+   both modes instead of only in the dark one. */
 @keyframes pulse-ring {
   0% {
-    box-shadow: 0 0 0 0 rgb(229 179 84 / 0.35);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 35%, transparent);
   }
   70% {
-    box-shadow: 0 0 0 10px rgb(229 179 84 / 0);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-gold) 0%, transparent);
   }
   100% {
-    box-shadow: 0 0 0 0 rgb(229 179 84 / 0);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 0%, transparent);
   }
 }
 
@@ -108,5 +165,9 @@
   html {
     animation: none;
     scroll-behavior: auto;
+  }
+
+  body {
+    transition: none;
   }
 }
