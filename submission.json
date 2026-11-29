@@ -158,7 +158,8 @@
     "does_real_work": true,
     "agent_description": "A treasurer agent with its own keypair, bounded on-chain by an AgentPolicy account: it may trigger deterministic payouts and mark late members, capped per epoch and expiring automatically. The agent server in app/src/app/api/agent/route.ts signs execute_payout, which takes no destination argument, so the agent can act but cannot choose who it pays.",
     "enforcement": "on-chain (AgentPolicy account, seeds ['policy', circle]); the agent cannot redirect vault funds because execute_payout derives its recipient from rotation[current_round].",
-    "language_agent": "ElevenLabs speaks the terms and the late notice; Firecrawl supplies the country's inflation and remittance context that the terms are sized against."
+    "language_agent": "ElevenLabs speaks the terms and the late notice; Firecrawl supplies the country's inflation and remittance context that the terms are sized against.",
+    "trigger": "human-initiated. There is no cron and no daemon: a person presses the button, the server calls decide() against live chain state and signs the result. GET /api/agent?circle=<address> returns the same decision without signing anything and without spending the per-epoch budget, so the judgement is inspectable for free."
   },
   "team": {
     "size": 1,
@@ -176,6 +177,35 @@
     "live_demo_present": true,
     "built_during_hack": true
   },
+  "known_limitations": [
+    {
+      "id": "final_round_fee_refund",
+      "severity": "high",
+      "summary": "On the final round, execute_payout sets dividend = penalty_due and transfers that dividend to the same recipient as the payout, then decrements penalty_owed. The last rotation position therefore receives payout + dividend in full and has the debt cleared, so it can skip a month at no cost while every earlier position pays. Withholding is correct for rounds 0..n-2.",
+      "why_not_fixed": "The withheld amount has to go somewhere other than the defaulter. That is a new distribution instruction, changes to the payout arithmetic tests/imali_circles.ts asserts, a program upgrade and a re-seed of the demo circle - not a change to make hours before the deadline.",
+      "fix_plan": "distribute the withheld fee to the other members, update the integration assertions, upgrade the program, re-seed the demo circle"
+    },
+    {
+      "id": "committed_keypairs",
+      "severity": "high",
+      "summary": "keys/devnet-deployer-keypair.json holds the program's upgrade authority and the test mint's mint authority; keys/imali_circles-keypair.json is the program account's keypair. Both are committed and must be treated as compromised.",
+      "mitigation_in_place": "devnet only, no value at stake; the exposure is disclosed in README and EVALUATION.md rather than left to be found",
+      "why_not_fixed": "the deployer is also the payer the CI workflow uses to deploy, so rotating it before submission would break the pipeline that produces the judged artefact",
+      "fix_plan": "untrack both files, move them to Actions secrets, rotate the upgrade authority to a fresh key; never deploy to mainnet under these keys"
+    },
+    {
+      "id": "agent_is_triggered_not_scheduled",
+      "severity": "medium",
+      "summary": "No cron or daemon calls the agent. The demonstrated claim is narrow: the decision follows from chain state and the on-chain mandate rather than from the caller, and the agent cannot name a recipient. It is not a claim that a process watches the circle when nobody is looking.",
+      "fix_plan": "add a scheduler that posts to /api/agent when a round becomes payable"
+    },
+    {
+      "id": "demo_circle_later_rounds_unfundable",
+      "severity": "low",
+      "summary": "The demo circle's three members were created by npm run seed and nobody holds their keypairs, so once the first payout advances the round there is no browser wallet that can fund the next one.",
+      "fix_plan": "seed member keypairs into the gitignored .demo/ directory so a second round can be funded on camera"
+    }
+  ],
   "pre_submit_blockers": [
     "record the demo video and set links.demo_video, then flip demo_video_present"
   ]

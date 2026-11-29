@@ -282,8 +282,9 @@ Two layers, because they fail differently.
 cargo test -p imali_circles --lib
 ```
 
-Twelve tests that need only `rustc` — no validator, no SBF toolchain, no network —
-finishing in under a millisecond. They cover the arithmetic where a bug is silent
+Twelve tests of our own — thirteen with Anchor's generated `test_id` — need only `rustc`: no
+validator, no SBF toolchain, no network, finishing in under a millisecond. They cover the arithmetic
+where a bug is silent
 rather than loud: an account sized four bytes short, a fee rounded the wrong way,
 a payout landing on the member after the one the round names. This is the layer CI
 gates on, and the output below is a real run:
@@ -482,17 +483,58 @@ Rounds are sixty seconds, so the payout in step 4 is open immediately rather tha
 - `mark_late` is idempotent per round (`last_marked_round`), preventing penalty spam.
 - Rotation order is commitment-verified, so the creator cannot reorder members post-hoc.
 - **Not audited.** Deployed on devnet, which holds no value; it must not custody anything real.
+- **Two keypair files are committed, and both must be treated as compromised.**
+  `keys/devnet-deployer-keypair.json` holds the program's upgrade authority and the test mint's mint
+  authority; `keys/imali_circles-keypair.json` is the program account's own keypair. Devnet-only, so
+  they hold nothing of value — but anyone who can clone this repository can upgrade the program,
+  which weakens "the rules cannot change" to "the rules cannot change without it being visible".
+  The deployer is also the payer CI uses to deploy, so rotating it before submission would break the
+  pipeline that produces the build being judged. Post-submission order: untrack the files, move them
+  to Actions secrets, rotate the upgrade authority to a fresh key. Nothing should ever reach mainnet
+  under these keys.
+
+## Known limitations
+
+Stated here rather than left to be found. A defect a reviewer discovers reads very differently from
+one that was disclosed, and only one of those is a trust problem.
+
+**The final rotation position refunds its own late fee.** In `execute_payout`, the final round sets
+`dividend = penalty_due` and pays that dividend to the *same* recipient as the payout, then runs
+`member.penalty_owed -= penalty_due`. The last member therefore receives `payout + dividend` in full
+and has the debt cleared — the last position can skip a month at no cost, while every earlier
+position pays. Withholding works for rounds `0..n-2`; only the final sweep cancels it.
+
+It is not a one-line fix. The withheld amount has to go somewhere other than the defaulter, which
+means a distribution instruction that pays the other members, a change to the payout arithmetic the
+integration suite asserts, a program upgrade and a re-seed of the demo circle. So the mechanism is
+described here as working in every round **but the last**, and the fix is the first item after
+submission rather than something half-applied hours before it.
+
+**The agent is triggered, not scheduled.** Nothing calls `/api/agent` on a timer: there is no cron
+and no daemon in this submission. A person presses *let the agent read the round and decide*, and the
+server signs whatever `decide()` concluded from chain state. The claim that supports is narrow and
+testable — the decision follows from the accounts and the on-chain mandate rather than from the
+caller, and the agent cannot name a recipient — and it is not the claim that a process is watching
+the circle when nobody is looking. Adding the trigger is a small cron job; the work here was making
+the trigger unable to change the answer.
+
+**Later rounds of the demo circle cannot be funded.** Its three members were created by
+`npm run seed` and nobody holds their keypairs, so once the first payout advances the round there is
+no wallet that can pay into the next one.
 
 ## Roadmap
 
-1. **Done** — deployed to devnet, with two seeded circles, a live web client and a bounded agent.
-2. **Next** — idle-round vault balances routed to a lending protocol via CPI; the penalty pool becomes a member dividend.
-3. **Then** — `CreditRecord` exposed as a read-only lending oracle so external protocols can underwrite members.
-4. **Later** — circle templates per region, multi-mint support, Seeker-native client on the dApp Store.
+1. **Done** — deployed to devnet, with one seeded demo circle, a live web client and a bounded agent.
+2. **First after submission** — the late fee stops being refunded to the last rotation position: the
+   withheld amount is distributed to the other members instead. Needs a program upgrade, updated
+   payout assertions and a re-seed, which is why it is disclosed rather than half-applied here.
+3. **Next** — idle-round vault balances routed to a lending protocol via CPI; the penalty pool becomes a member dividend.
+4. **Then** — `CreditRecord` exposed as a read-only lending oracle so external protocols can underwrite members.
+5. **Later** — circle templates per region, multi-mint support, Seeker-native client on the dApp Store.
 
 ## Team
 
-Solo build. Rust program, 31 tests, the agent server and the web client: *Phumudzo Manenzhe*.
+Solo build. Rust program, 31 tests across the unit and integration suites, the agent server and the web client: *Phumudzo Manenzhe*.
 
 ## License
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Chrome } from "@/components/Chrome";
 import { MyCircles } from "@/components/MyCircles";
 import { DEMO_CIRCLE, MINT_DECIMALS, MINT_SYMBOL } from "@/lib/config";
+import { formatToken } from "@/lib/format";
 import { listCircles, loadCircle, toSummary } from "@/lib/read";
 
 /**
@@ -17,12 +18,6 @@ import { listCircles, loadCircle, toSummary } from "@/lib/read";
 
 export const metadata: Metadata = { title: "Circles · Imali" };
 export const dynamic = "force-dynamic";
-
-const money = (base: string) =>
-  (Number(base) / 10 ** MINT_DECIMALS).toLocaleString("en-ZA", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 
 const STATUS: Record<string, string> = {
   forming: "border-gold/40 text-gold",
@@ -132,7 +127,7 @@ export default async function CirclesPage() {
                   </span>
                   <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-mono text-[0.62rem] text-muted">
                     <span className="tnum">
-                      {money(circle.contribution)} {MINT_SYMBOL}
+                      {formatToken(circle.contribution, MINT_DECIMALS)} {MINT_SYMBOL}
                     </span>
                     <span className="tnum">
                       {circle.memberCount}/{circle.maxMembers} seats

@@ -86,7 +86,36 @@ Stated up front so nothing here is mistaken for an overclaim:
   is no passkey onboarding to point at, and there is no read model for an indexer to own.
 - **The agent is an automation layer, not a general-purpose model.** It decides *when* to act
   and *what to say*; the program decides *what is possible*. That division is the point.
-- **Seeded demo history, once there is a cluster to seed it against.** `npm run seed` creates three member keypairs and funds them through a deployed program. Neither the deploy nor the seed has happened, so this build ships no demo history — and does not pretend to.
+- **The agent is triggered, not scheduled.** No cron and no daemon call it: a person presses *let the
+  agent read the round and decide*, and the server signs whatever `decide()` concluded from chain
+  state. What is demonstrated is that the decision follows from the accounts and the on-chain
+  mandate rather than from the caller, and that the agent cannot name a recipient. What is *not*
+  demonstrated is a process watching the circle when nobody is looking. Adding that trigger is a
+  small cron; the design work was removing the need to trust it.
+- **The demo circle's later rounds cannot be funded.** The deploy and the seed both happened:
+  `7EZ47…` is live with three members and round 0 fully funded. Those member keypairs came from
+  `npm run seed` and are held by nobody in the browser, so once the first payout advances the round
+  there is no wallet that can pay into the next one. The program would still release an unfunded
+  round after the grace period (zero on this circle) and the agent refuses — that refusal is a beat
+  in the demo, not a fault.
+
+### Known defects, disclosed rather than found
+
+- **The final rotation position refunds its own late fee.** In `execute_payout`, on the final round
+  `dividend = penalty_due`, and that dividend is transferred to the *same* recipient as the payout —
+  after which `member.penalty_owed -= penalty_due`. The last member receives `payout + dividend` in
+  full with the debt cleared, so the last position can skip a month at no cost while every earlier
+  position pays. Withholding is correct for rounds `0..n-2`; only the final sweep cancels it. The
+  fix is not one line: the withheld amount has to go somewhere other than the defaulter, which is a
+  new distribution instruction and a change to the payout arithmetic the integration suite asserts,
+  i.e. a program upgrade plus a re-seed of the demo circle. Scheduled first after submission.
+- **Two keypair files are committed to the repository.** `keys/devnet-deployer-keypair.json` holds
+  the program's upgrade authority and the test mint's mint authority;
+  `keys/imali_circles-keypair.json` is the program account's own keypair. Treat both as
+  compromised. On devnet they control nothing of value, and the deployer is the payer the CI
+  workflow uses to deploy, so rotating it before submission would break the pipeline that produces
+  this build. Post-submission order: untrack, move to Actions secrets, rotate the upgrade authority.
+  Nothing should ever be deployed to mainnet under these keys.
 
 ## 6. The one number that matters
 
